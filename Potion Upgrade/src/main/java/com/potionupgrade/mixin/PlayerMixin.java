@@ -22,6 +22,9 @@ public abstract class PlayerMixin implements HeroStackHolder {
     @Unique
     private boolean potionupgrade$worldHero = false;
 
+    @Unique
+    private int potionupgrade$omenXWins = 0;
+
     @Override
     public int potionupgrade$getHeroWins() {
         return this.potionupgrade$heroWins;
@@ -52,6 +55,16 @@ public abstract class PlayerMixin implements HeroStackHolder {
         this.potionupgrade$worldHero = worldHero;
     }
 
+    @Override
+    public int potionupgrade$getOmenXWins() {
+        return this.potionupgrade$omenXWins;
+    }
+
+    @Override
+    public void potionupgrade$setOmenXWins(int wins) {
+        this.potionupgrade$omenXWins = Math.max(0, wins);
+    }
+
     @Inject(method = "addAdditionalSaveData", at = @At("TAIL"))
     private void potionupgrade$saveHeroStack(ValueOutput output, CallbackInfo ci) {
         if (this.potionupgrade$heroWins > 0) {
@@ -61,6 +74,9 @@ public abstract class PlayerMixin implements HeroStackHolder {
         if (this.potionupgrade$worldHero) {
             output.putBoolean("potionupgrade_world_hero", true);
         }
+        if (this.potionupgrade$omenXWins > 0) {
+            output.putInt("potionupgrade_omen_x_wins", this.potionupgrade$omenXWins);
+        }
     }
 
     @Inject(method = "readAdditionalSaveData", at = @At("TAIL"))
@@ -68,5 +84,9 @@ public abstract class PlayerMixin implements HeroStackHolder {
         this.potionupgrade$heroWins = Math.max(0, input.getIntOr("potionupgrade_hero_wins", 0));
         this.potionupgrade$heroPriceFactor = Math.clamp(input.getDoubleOr("potionupgrade_hero_price_factor", 1.0), 0.0, 1.0);
         this.potionupgrade$worldHero = input.getBooleanOr("potionupgrade_world_hero", false);
+        int loadedOmenXWins = input.getIntOr("potionupgrade_omen_x_wins", -1);
+        this.potionupgrade$omenXWins = loadedOmenXWins < 0
+                ? (this.potionupgrade$worldHero ? 1 : 0)
+                : Math.max(0, loadedOmenXWins);
     }
 }

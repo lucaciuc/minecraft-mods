@@ -2,7 +2,7 @@ package com.potionupgrade;
 
 /**
  * Duck interface mixed onto {@link net.minecraft.world.entity.player.Player} to persist stacked raid
- * victories and the permanent Omen X worldwide Hero of the Village aura.
+ * victories, lifetime Omen X victories, and the permanent Omen X Hero of the Village unlocks.
  */
 public interface HeroStackHolder {
     int potionupgrade$getHeroWins();
@@ -16,4 +16,8 @@ public interface HeroStackHolder {
     boolean potionupgrade$hasWorldHero();
 
     void potionupgrade$setWorldHero(boolean worldHero);
+
+    int potionupgrade$getOmenXWins();
+
+    void potionupgrade$setOmenXWins(int wins);
 }

@@ -31,7 +31,7 @@ public abstract class GiveGiftToHeroMixin {
 
     @ModifyReturnValue(method = "isHero", at = @At("RETURN"))
     private boolean potionupgrade$recognizePermanentWorldHero(boolean original, Player player) {
-        return original || HeroStacking.hasPermanentWorldHero(player);
+        return original || HeroStacking.hasPermanentWorldHero(player) || HeroStacking.hasPermanentHeroX(player);
     }
 
     @Inject(method = "throwGift", at = @At("TAIL"))
