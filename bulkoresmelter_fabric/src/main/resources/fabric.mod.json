@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "bulkoresmelter",
+  "version": "${version}",
+  "name": "Bulk Ore Smelter",
+  "description": "Smelt raw ore blocks directly into ingot blocks in Furnaces and Blast Furnaces, auto-sort and load-balance inventory ores across connected furnace arrays, and auto-place entire Furnace/Blast Furnace walls or floors via an interactive 3D wireframe drag placer by lucaciuc.",
+  "authors": [
+    "lucaciuc"
+  ],
+  "license": "All-Rights-Reserved",
+  "icon": "assets/bulkoresmelter/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.lucaciuc.bulkoresmelter.BulkOreSmelterMod"
+    ],
+    "client": [
+      "com.lucaciuc.bulkoresmelter.client.BulkOreSmelterClient"
+    ]
+  },
+  "mixins": [
+    "bulkoresmelter.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

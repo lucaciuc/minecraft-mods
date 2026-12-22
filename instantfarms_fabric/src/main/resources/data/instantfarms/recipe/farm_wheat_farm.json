@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "L": "minecraft:lantern",
+    "F": "minecraft:oak_fence",
+    "S": "minecraft:wheat_seeds",
+    "W": "minecraft:water_bucket",
+    "B": "minecraft:composter",
+    "C": "minecraft:chest",
+    "H": "minecraft:crafting_table"
+  },
+  "pattern": [
+    "LFL",
+    "SWW",
+    "BCH"
+  ],
+  "result": {
+    "count": 1,
+    "id": "instantfarms:farm_wheat_farm"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "armoredelytra:item/netherite_armored_elytra_broken"
+  }
+}

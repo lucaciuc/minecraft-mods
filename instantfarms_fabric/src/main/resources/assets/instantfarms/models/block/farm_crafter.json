@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "instantfarms:block/farm_crafter_front",
+    "down": "minecraft:block/oak_planks",
+    "up": "instantfarms:block/farm_crafter_top",
+    "north": "instantfarms:block/farm_crafter_front",
+    "south": "instantfarms:block/farm_crafter_side",
+    "east": "instantfarms:block/farm_crafter_side",
+    "west": "instantfarms:block/farm_crafter_side"
+  }
+}

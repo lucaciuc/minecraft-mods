@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "netherwartconverter",
+  "version": "${version}",
+  "name": "Nether Wart Converter",
+  "description": "Lets you unpack Nether Wart Blocks back into 9 Nether Wart in any crafting grid.",
+  "authors": [
+    "lucaciuc"
+  ],
+  "license": "All-Rights-Reserved",
+  "icon": "assets/netherwartconverter/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.netherwartconverter.NetherWartConverter"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

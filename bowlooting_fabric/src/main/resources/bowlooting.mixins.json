@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "package": "com.bowlooting.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "BowQuickChargeMixin",
+    "CrossbowFireworkMixin",
+    "EnchantmentMixin",
+    "EnchantedCountIncreaseFunctionMixin",
+    "LootItemRandomChanceWithEnchantedBonusConditionMixin",
+    "EnchantmentHelperMixin",
+    "ProjectileWeaponMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

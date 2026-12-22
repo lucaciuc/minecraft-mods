@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "S": "minecraft:stone_bricks",
+    "M": "minecraft:moss_block",
+    "B": "minecraft:bone_meal",
+    "W": "minecraft:water_bucket",
+    "D": "minecraft:dispenser",
+    "K": "minecraft:composter",
+    "C": "minecraft:chest",
+    "H": "minecraft:hopper"
+  },
+  "pattern": [
+    "SMS",
+    "BWD",
+    "KCH"
+  ],
+  "result": {
+    "count": 1,
+    "id": "instantfarms:farm_moss_bonemeal"
+  }
+}

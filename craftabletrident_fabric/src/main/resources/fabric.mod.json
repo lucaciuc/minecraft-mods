@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "craftabletrident",
+  "version": "${version}",
+  "name": "Craftable & Looting Trident",
+  "description": "Adds a survival crafting recipe for Tridents (4 Prismarine Shards + 1 Heart of the Sea) and allows the Looting enchantment on Tridents for both melee and thrown kills.",
+  "authors": [
+    "lucaciuc"
+  ],
+  "license": "All-Rights-Reserved",
+  "icon": "assets/craftabletrident/icon.png",
+  "environment": "*",
+  "mixins": [
+    "craftabletrident.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4",
+    "java": ">=25"
+  }
+}

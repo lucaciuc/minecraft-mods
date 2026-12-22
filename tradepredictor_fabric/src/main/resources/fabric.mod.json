@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "tradepredictor",
+  "version": "${version}",
+  "name": "Trade Predictor",
+  "description": "Predicts upcoming Librarian villager enchanted book trades in real time, showing exact lectern resets until Mending or any custom target book and emerald price.",
+  "authors": [
+    "lucaciuc"
+  ],
+  "license": "All-Rights-Reserved",
+  "icon": "assets/tradepredictor/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.tradepredictor.TradePredictorMod"
+    ],
+    "client": [
+      "com.tradepredictor.client.TradePredictorClient"
+    ],
+    "modmenu": [
+      "com.tradepredictor.client.compat.TradePredictorModMenu"
+    ]
+  },
+  "mixins": [
+    "tradepredictor.mixins.json",
+    {
+      "config": "tradepredictor.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

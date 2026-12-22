@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "S": "minecraft:stone_bricks",
+    "O": "minecraft:obsidian",
+    "W": "minecraft:water_bucket",
+    "B": "minecraft:cobblestone",
+    "L": "minecraft:lava_bucket",
+    "C": "minecraft:chest",
+    "H": "minecraft:hopper"
+  },
+  "pattern": [
+    "SOS",
+    "WBL",
+    "SCH"
+  ],
+  "result": {
+    "count": 1,
+    "id": "instantfarms:farm_cobblestone_gen"
+  }
+}

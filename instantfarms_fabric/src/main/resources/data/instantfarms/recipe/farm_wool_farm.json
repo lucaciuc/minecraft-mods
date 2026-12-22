@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "G": "minecraft:glass",
+    "D": "minecraft:dispenser",
+    "O": "minecraft:observer",
+    "S": "minecraft:shears",
+    "W": "#minecraft:wool",
+    "R": "minecraft:rail",
+    "C": "minecraft:chest",
+    "H": "minecraft:hopper_minecart"
+  },
+  "pattern": [
+    "GDG",
+    "OSW",
+    "RCH"
+  ],
+  "result": {
+    "count": 1,
+    "id": "instantfarms:farm_wool_farm"
+  }
+}

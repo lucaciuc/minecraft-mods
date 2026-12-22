@@ -1,0 +1,34 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "auto_unlock": {
+      "trigger": "minecraft:tick"
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "instantfarms:farm_crafter",
+      "instantfarms:farm_wheat_farm",
+      "instantfarms:farm_sugar_cane",
+      "instantfarms:farm_bamboo",
+      "instantfarms:farm_pumpkin_melon",
+      "instantfarms:farm_kelp",
+      "instantfarms:farm_cactus",
+      "instantfarms:farm_cobblestone_gen",
+      "instantfarms:farm_stone_basalt_gen",
+      "instantfarms:farm_wool_farm",
+      "instantfarms:farm_honey_farm",
+      "instantfarms:farm_chicken_cooker",
+      "instantfarms:farm_cow_pen",
+      "instantfarms:farm_moss_bonemeal",
+      "instantfarms:farm_berry_farm",
+      "instantfarms:farm_cocoa_farm",
+      "instantfarms:farm_dripstone_lava",
+      "instantfarms:farm_nether_wart",
+      "instantfarms:farm_super_smelter",
+      "instantfarms:farm_mob_grinder",
+      "instantfarms:farm_creeper_gunpowder",
+      "instantfarms:farm_iron_golem_farm"
+    ]
+  }
+}

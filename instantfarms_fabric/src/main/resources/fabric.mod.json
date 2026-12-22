@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "instantfarms",
+  "version": "${version}",
+  "name": "Instant Farms",
+  "description": "Craft a Farm Crafter block to turn exact 1:1 survival materials into 20 essential ready-to-place farms (Crop, Sugar Cane, Bamboo, Pumpkin/Melon, Kelp, Cactus, Cobble, Stone/Basalt, Wool, Honey, Chicken Cooker, Cow Pen, Moss/Bone Meal, Berry, Cocoa, Lava Dripstone, Nether Wart, Super Smelter, Mob Grinder, and Iron Farm) with a real-time 3D preview studio, Iris-compatible wireframe placement, auto foliage clearing, starter entities, and /instantfarms undo.",
+  "authors": [
+    "lucaciuc"
+  ],
+  "license": "All-Rights-Reserved",
+  "icon": "assets/instantfarms/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.lucaciuc.instantfarms.InstantFarmsMod"
+    ],
+    "client": [
+      "com.lucaciuc.instantfarms.client.InstantFarmsClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

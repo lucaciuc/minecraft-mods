@@ -1,0 +1,21 @@
+# Build outputs & Gradle caches
+**/build/
+**/.gradle/
+**/out/
+jars/
+*.zip
+
+# IDE & runtime folders
+**/.idea/
+**/.vscode/
+**/run/
+**/*.iml
+**/*.log
+
+# Third-party compile-only jars (e.g. Sodium / ModMenu for Oresglow)
+**/libs/*.jar
+
+# OS junk
+.DS_Store
+Thumbs.db
+Desktop.ini

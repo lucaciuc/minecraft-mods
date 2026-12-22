@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "daysleep",
+  "version": "${version}",
+  "name": "Day Sleep",
+  "description": "Lets you sleep during the day to skip straight to night (13000 ticks), while sleeping at night or during a thunderstorm still skips to morning as usual. Leaves Nether and End bed explosions untouched.",
+  "authors": [
+    "lucaciuc"
+  ],
+  "license": "All-Rights-Reserved",
+  "icon": "assets/daysleep/icon.png",
+  "environment": "*",
+  "mixins": [
+    "daysleep.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4",
+    "java": ">=25"
+  }
+}

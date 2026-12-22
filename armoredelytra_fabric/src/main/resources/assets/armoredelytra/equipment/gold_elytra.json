@@ -1,0 +1,13 @@
+{
+  "layers": {
+    "humanoid": [ { "texture": "armoredelytra:gold_elytra" } ],
+    "humanoid_baby": [ { "texture": "armoredelytra:gold_elytra" } ],
+    "wings": [ { "texture": "armoredelytra:gold_elytra", "use_player_texture": false } ]
+  },
+  "trim_overrides": [
+    {
+      "palette": "minecraft:trim/gold_darker",
+      "when": { "material": "minecraft:gold" }
+    }
+  ]
+}

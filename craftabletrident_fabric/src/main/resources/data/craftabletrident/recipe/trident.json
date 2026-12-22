@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "P": "minecraft:prismarine_shard",
+    "H": "minecraft:heart_of_the_sea"
+  },
+  "pattern": [
+    "PPP",
+    " H ",
+    " P "
+  ],
+  "result": {
+    "id": "minecraft:trident"
+  }
+}

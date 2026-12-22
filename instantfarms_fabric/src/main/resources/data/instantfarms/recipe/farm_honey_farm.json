@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "G": "minecraft:glass",
+    "B": "minecraft:beehive",
+    "D": "minecraft:dispenser",
+    "F": "minecraft:campfire",
+    "S": "minecraft:shears",
+    "A": "minecraft:glass_bottle",
+    "C": "minecraft:chest",
+    "H": "minecraft:hopper"
+  },
+  "pattern": [
+    "GBG",
+    "DFS",
+    "ACH"
+  ],
+  "result": {
+    "count": 1,
+    "id": "instantfarms:farm_honey_farm"
+  }
+}

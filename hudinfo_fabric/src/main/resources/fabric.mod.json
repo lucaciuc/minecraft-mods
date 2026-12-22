@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "hudinfo",
+  "version": "${version}",
+  "name": "HUD Info",
+  "description": "Lightweight customizable HUD overlay displaying live FPS and player XYZ coordinates with an interactive drag-and-drop layout editor.",
+  "authors": [
+    "lucaciuc"
+  ],
+  "license": "All-Rights-Reserved",
+  "icon": "assets/hudinfo/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.lucaciuc.hudinfo.HudInfoModClient"
+    ],
+    "modmenu": [
+      "com.lucaciuc.hudinfo.compat.HudInfoModMenu"
+    ]
+  },
+  "mixins": [
+    "hudinfo.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4",
+    "java": ">=25"
+  }
+}

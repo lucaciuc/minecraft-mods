@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "G": "minecraft:glass",
+    "L": "minecraft:lava_bucket",
+    "P": "minecraft:stone_bricks",
+    "D": "minecraft:pointed_dripstone",
+    "K": "minecraft:cauldron",
+    "C": "minecraft:chest",
+    "B": "minecraft:bucket"
+  },
+  "pattern": [
+    "GLG",
+    "PDP",
+    "KCB"
+  ],
+  "result": {
+    "count": 1,
+    "id": "instantfarms:farm_dripstone_lava"
+  }
+}

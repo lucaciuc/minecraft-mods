@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "spawners",
+  "version": "${version}",
+  "name": "Spawners",
+  "description": "Client-side waypoint and death manager with cross-dimension teleportation, editable coordinates, pinning, Back history, and automatic safe landing recovery for void and hazard deaths.",
+  "authors": [
+    "lucaciuc"
+  ],
+  "license": "All-Rights-Reserved",
+  "icon": "assets/spawners/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.spawners.client.SpawnersClient"
+    ],
+    "main": [
+      "com.spawners.Spawners"
+    ]
+  },
+  "mixins": [
+    "spawners.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.lucaciuc.bulkoresmelter.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "AbstractContainerMenuMixin",
+    "AbstractFurnaceBlockEntityAccessor",
+    "AbstractFurnaceMenuMixin",
+    "BlockItemPlacementMixin"
+  ],
+  "client": [
+    "client.AbstractFurnaceScreenMixin",
+    "client.MinecraftArrayInputMixin",
+    "client.MouseScrollArrayMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "itemfinder",
+  "version": "${version}",
+  "name": "Item Finder",
+  "description": "Ultra-lightweight client-side ground item wireframe highlighter with zero mixins, smart rarity/category colors, Reversed-Z behind-walls depth-peek, Iris shader support, despawn warning pulse, and Mod Menu settings.",
+  "authors": [
+    "lucaciuc"
+  ],
+  "license": "All-Rights-Reserved",
+  "icon": "assets/itemfinder/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.lucaciuc.itemfinder.ItemFinderClient"
+    ],
+    "modmenu": [
+      "com.lucaciuc.itemfinder.client.compat.ItemFinderModMenu"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4",
+    "java": ">=25",
+    "fabric-api": "*"
+  },
+  "suggests": {
+    "modmenu": "*"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "raidcall",
+  "version": "${version}",
+  "name": "Raid Call",
+  "description": "Use /raidcall (or Sneak + Right-Click with a Goat Horn) during an active raid to summon all Pillagers, Vindicators, Evokers, Ravagers, Witches, Illusioners, and Evoker-owned Vexes into a safe ring around you with brief Glowing so you can finish raids easily.",
+  "authors": [
+    "lucaciuc"
+  ],
+  "license": "All-Rights-Reserved",
+  "icon": "assets/raidcall/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.lucaciuc.raidcall.RaidCallMod"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

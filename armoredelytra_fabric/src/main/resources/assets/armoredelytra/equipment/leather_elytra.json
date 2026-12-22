@@ -1,0 +1,33 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "dyeable": { "color_when_undyed": -6265536 },
+        "texture": "armoredelytra:leather_elytra"
+      },
+      {
+        "texture": "armoredelytra:leather_elytra_overlay"
+      }
+    ],
+    "humanoid_baby": [
+      {
+        "dyeable": { "color_when_undyed": -6265536 },
+        "texture": "armoredelytra:leather_elytra"
+      },
+      {
+        "texture": "armoredelytra:leather_elytra_overlay"
+      }
+    ],
+    "wings": [
+      {
+        "dyeable": { "color_when_undyed": -6265536 },
+        "texture": "armoredelytra:leather_elytra",
+        "use_player_texture": false
+      },
+      {
+        "texture": "armoredelytra:leather_elytra_overlay",
+        "use_player_texture": false
+      }
+    ]
+  }
+}

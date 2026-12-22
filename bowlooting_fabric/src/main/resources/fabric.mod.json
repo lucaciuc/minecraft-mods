@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "bowlooting",
+  "version": "${version}",
+  "name": "Bow Looting",
+  "description": "Adds Looting to Bows and Crossbows (preserving bonuses on arrows, crossbow rockets, and arrow-redirected Ghast fireballs), plus ports Power, Punch, Flame, and Infinity to Crossbows and Piercing, Multishot, and Quick Charge to Bows.",
+  "authors": [
+    "lucaciuc"
+  ],
+  "license": "All-Rights-Reserved",
+  "icon": "assets/bowlooting/icon.png",
+  "environment": "*",
+  "mixins": [
+    "bowlooting.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4",
+    "java": ">=25"
+  }
+}

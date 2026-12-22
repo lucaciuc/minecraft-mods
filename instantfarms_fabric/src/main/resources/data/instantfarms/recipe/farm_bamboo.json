@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "O": "minecraft:observer",
+    "R": "minecraft:redstone",
+    "B": "minecraft:bamboo",
+    "P": "minecraft:piston",
+    "G": "minecraft:glass",
+    "C": "minecraft:chest",
+    "H": "minecraft:hopper"
+  },
+  "pattern": [
+    "ORO",
+    "BPB",
+    "GCH"
+  ],
+  "result": {
+    "count": 1,
+    "id": "instantfarms:farm_bamboo"
+  }
+}

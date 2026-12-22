@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "G": "minecraft:glowstone",
+    "N": "minecraft:nether_bricks",
+    "W": "minecraft:nether_wart",
+    "S": "minecraft:soul_sand",
+    "B": "minecraft:barrel",
+    "V": "minecraft:nether_brick_wall"
+  },
+  "pattern": [
+    "GNG",
+    "WSW",
+    "NBV"
+  ],
+  "result": {
+    "count": 1,
+    "id": "instantfarms:farm_nether_wart"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "layers": {
+    "humanoid": [ { "texture": "armoredelytra:chainmail_elytra" } ],
+    "humanoid_baby": [ { "texture": "armoredelytra:chainmail_elytra" } ],
+    "wings": [ { "texture": "armoredelytra:chainmail_elytra", "use_player_texture": false } ]
+  }
+}

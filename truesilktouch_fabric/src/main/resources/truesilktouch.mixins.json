@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "package": "com.truesilktouch.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "BlockBehaviourMixin",
+    "BlockDropsMixin",
+    "BlockItemMixin",
+    "CandleCakeBlockAccessor",
+    "SpawnerBlockMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

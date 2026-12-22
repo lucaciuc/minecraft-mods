@@ -1,0 +1,22 @@
+{
+  "potion.potency.6": "VII",
+  "potion.potency.7": "VIII",
+  "potion.potency.8": "IX",
+  "potion.potency.9": "X",
+  "item.minecraft.potion.effect.unluck": "Potion of Bad Luck",
+  "item.minecraft.splash_potion.effect.unluck": "Splash Potion of Bad Luck",
+  "item.minecraft.lingering_potion.effect.unluck": "Lingering Potion of Bad Luck",
+  "item.minecraft.tipped_arrow.effect.unluck": "Arrow of Bad Luck",
+  "block.potionupgrade.potion_cauldron": "Alchemical Cauldron",
+  "message.potionupgrade.cauldron.need_full_water": "Fill the water cauldron completely before attuning with Amethyst",
+  "message.potionupgrade.cauldron.attuned": "Cauldron attuned! Right-click with any potion to dilute (1 -> 3)",
+  "message.potionupgrade.cauldron.attuned_hint": "Attuned Cauldron - right-click with any potion to dilute (1 -> 3)",
+  "message.potionupgrade.cauldron.already_attuned": "Cauldron is already attuned - right-click with a potion",
+  "message.potionupgrade.cauldron.diluted": "Diluted %s (3/3 doses)",
+  "message.potionupgrade.cauldron.refilled": "Refilled %s (3/3 doses)",
+  "message.potionupgrade.cauldron.inspect": "%s (%s/3 doses)",
+  "message.potionupgrade.cauldron.already_full": "Cauldron is already full (3/3 doses)",
+  "message.potionupgrade.cauldron.mismatch": "Cauldron already holds %s",
+  "message.potionupgrade.cauldron.converted_splash": "Converted cauldron to %s",
+  "message.potionupgrade.cauldron.converted_lingering": "Converted cauldron to %s"
+}

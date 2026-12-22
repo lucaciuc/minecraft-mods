@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": "minecraft:piston",
+    "O": "minecraft:observer",
+    "S": "minecraft:pumpkin_seeds",
+    "M": "minecraft:melon_seeds",
+    "R": "minecraft:powered_rail",
+    "C": "minecraft:chest",
+    "H": "minecraft:hopper_minecart"
+  },
+  "pattern": [
+    "POP",
+    "SMM",
+    "RCH"
+  ],
+  "result": {
+    "count": 1,
+    "id": "instantfarms:farm_pumpkin_melon"
+  }
+}

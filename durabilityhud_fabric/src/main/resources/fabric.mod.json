@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "durabilityhud",
+  "version": "${version}",
+  "name": "Durability HUD",
+  "description": "Displays customizable, color-coded durability counters for your main hand, offhand, and armor with a drag-and-drop layout editor.",
+  "authors": [
+    "lucaciuc"
+  ],
+  "license": "All-Rights-Reserved",
+  "icon": "assets/durabilityhud/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.lucaciuc.durabilityhud.DurabilityHudModClient"
+    ],
+    "modmenu": [
+      "com.lucaciuc.durabilityhud.compat.DurabilityHudModMenu"
+    ]
+  },
+  "mixins": [
+    "durabilityhud.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4",
+    "java": ">=25"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "enchantextractor",
+  "version": "${version}",
+  "name": "Enchantment Extractor",
+  "description": "Extract individual enchantments from gear or multi-enchantment books onto blank Books in a Grindstone for a small XP cost.",
+  "authors": [
+    "lucaciuc"
+  ],
+  "license": "All-Rights-Reserved",
+  "icon": "assets/enchantextractor/icon.png",
+  "environment": "*",
+  "mixins": [
+    "enchantextractor.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4",
+    "java": ">=25"
+  }
+}

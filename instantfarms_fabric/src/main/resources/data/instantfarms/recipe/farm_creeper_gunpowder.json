@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "T": "minecraft:oak_trapdoor",
+    "W": "#minecraft:wool_carpets",
+    "F": "minecraft:campfire",
+    "K": "minecraft:cod",
+    "C": "minecraft:chest",
+    "H": "minecraft:hopper"
+  },
+  "pattern": [
+    "TTT",
+    "WFW",
+    "KCH"
+  ],
+  "result": {
+    "count": 1,
+    "id": "instantfarms:farm_creeper_gunpowder"
+  }
+}

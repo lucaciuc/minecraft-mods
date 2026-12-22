@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "armoredelytra",
+  "version": "${version}",
+  "name": "Armored Elytra",
+  "description": "Combine any chestplate with an Elytra into tiered Winged Armor with custom 3D armored wings, combined icons, merged enchantments, Smithing upgrades, and Shears separation.",
+  "authors": [
+    "lucaciuc"
+  ],
+  "license": "All-Rights-Reserved",
+  "icon": "assets/armoredelytra/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.armoredelytra.ArmoredElytraMod"
+    ],
+    "client": [
+      "com.armoredelytra.client.ArmoredElytraClient"
+    ]
+  },
+  "mixins": [
+    "armoredelytra.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

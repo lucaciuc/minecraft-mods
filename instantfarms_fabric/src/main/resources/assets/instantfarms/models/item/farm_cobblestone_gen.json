@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "instantfarms:item/farm_cobblestone_gen"
+  }
+}

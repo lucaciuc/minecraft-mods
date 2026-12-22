@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "armoredelytra:item/leather_armored_elytra_broken",
+    "layer1": "armoredelytra:item/leather_armored_elytra_broken_overlay"
+  }
+}

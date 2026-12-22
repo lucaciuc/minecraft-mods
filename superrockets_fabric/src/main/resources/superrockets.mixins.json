@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "package": "com.lucaciuc.superrockets.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "plugin": "com.lucaciuc.superrockets.SuperRocketsMixinPlugin",
+  "mixins": [
+    "AnvilMenuMixin",
+    "FireworksMixin",
+    "FireworkRocketEntityMixin",
+    "compat.easyanvils.ModAnvilMenuCompatMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

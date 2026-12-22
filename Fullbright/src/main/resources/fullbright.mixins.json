@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "package": "com.fullbright.client.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "BossHealthOverlayMixin",
+    "CameraMixin",
+    "GameRendererMixin",
+    "LightmapMixin",
+    "LightmapRenderMixin",
+    "MobEffectFogEnvironmentMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

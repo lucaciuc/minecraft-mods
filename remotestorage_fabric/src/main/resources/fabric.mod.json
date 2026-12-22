@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "remotestorage",
+  "version": "${version}",
+  "name": "Remote Storage",
+  "description": "Tracks all Chests, Double Chests, Barrels, Shulker Boxes, and your Ender Chest across dimensions. Search items (including inside Shulkers) and Take/Deposit remotely using zero always-loaded chunks.",
+  "authors": [
+    "lucaciuc"
+  ],
+  "license": "All-Rights-Reserved",
+  "icon": "assets/remotestorage/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.lucaciuc.remotestorage.RemoteStorageMod"
+    ],
+    "client": [
+      "com.lucaciuc.remotestorage.client.RemoteStorageClientMod"
+    ]
+  },
+  "mixins": [
+    "remotestorage.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

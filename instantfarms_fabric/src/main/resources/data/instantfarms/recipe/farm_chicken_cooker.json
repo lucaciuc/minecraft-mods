@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "G": "minecraft:glass",
+    "E": "minecraft:egg",
+    "H": "minecraft:hopper",
+    "D": "minecraft:dispenser",
+    "L": "minecraft:lava_bucket",
+    "O": "minecraft:observer",
+    "C": "minecraft:chest"
+  },
+  "pattern": [
+    "GEG",
+    "HDL",
+    "OCH"
+  ],
+  "result": {
+    "count": 1,
+    "id": "instantfarms:farm_chicken_cooker"
+  }
+}

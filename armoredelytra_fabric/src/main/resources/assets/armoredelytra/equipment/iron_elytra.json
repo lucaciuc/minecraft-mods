@@ -1,0 +1,13 @@
+{
+  "layers": {
+    "humanoid": [ { "texture": "armoredelytra:iron_elytra" } ],
+    "humanoid_baby": [ { "texture": "armoredelytra:iron_elytra" } ],
+    "wings": [ { "texture": "armoredelytra:iron_elytra", "use_player_texture": false } ]
+  },
+  "trim_overrides": [
+    {
+      "palette": "minecraft:trim/iron_darker",
+      "when": { "material": "minecraft:iron" }
+    }
+  ]
+}

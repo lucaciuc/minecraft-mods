@@ -1,0 +1,7 @@
+{
+  "parent": "oresglow:block/cube_emissive_ore",
+  "textures": {
+    "base": "minecraft:block/copper_ore",
+    "emissive": "oresglow:block/copper_ore_emissive"
+  }
+}

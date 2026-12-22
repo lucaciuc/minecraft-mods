@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": "minecraft:chest",
+    "H": "minecraft:hopper",
+    "F": "minecraft:furnace",
+    "O": "minecraft:coal"
+  },
+  "pattern": [
+    "CCC",
+    "HHH",
+    "FOF"
+  ],
+  "result": {
+    "count": 1,
+    "id": "instantfarms:farm_super_smelter"
+  }
+}

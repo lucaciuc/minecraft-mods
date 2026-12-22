@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "L": "minecraft:lantern",
+    "P": "#minecraft:planks",
+    "G": "minecraft:glow_berries",
+    "C": "minecraft:oak_fence",
+    "S": "minecraft:sweet_berries",
+    "B": "minecraft:barrel"
+  },
+  "pattern": [
+    "LPL",
+    "GCG",
+    "SBS"
+  ],
+  "result": {
+    "count": 1,
+    "id": "instantfarms:farm_berry_farm"
+  }
+}

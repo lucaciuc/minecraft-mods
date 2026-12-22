@@ -1,0 +1,16 @@
+{
+	"required": true,
+	"minVersion": "0.8",
+	"package": "com.tradepredictor.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"mixins": [
+		"AbstractVillagerAccessor",
+		"RandomSequenceAccessor",
+		"RandomSequencesAccessor",
+		"Xoroshiro128PlusPlusAccessor",
+		"XoroshiroRandomSourceAccessor"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

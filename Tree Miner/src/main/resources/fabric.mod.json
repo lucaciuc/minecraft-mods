@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "treeminer",
+  "version": "${version}",
+  "name": "Tree Miner",
+  "description": "Sneak-chop entire trees (including giant 2x2 trunks and owned leaves) with any axe, pull drops directly to you, and automatically replant matching saplings.",
+  "authors": [
+    "lucaciuc"
+  ],
+  "license": "All-Rights-Reserved",
+  "icon": "assets/treeminer/icon.png",
+  "environment": "*",
+  "accessWidener": "treeminer.accesswidener",
+  "mixins": [
+    "treeminer.mixins.json",
+    {
+      "config": "treeminer.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "entrypoints": {
+    "main": [
+      "com.treeminer.TreeMiner"
+    ],
+    "client": [
+      "com.treeminer.client.TreeMinerClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

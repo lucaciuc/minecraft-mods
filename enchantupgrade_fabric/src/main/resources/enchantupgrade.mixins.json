@@ -1,0 +1,30 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.lucaciuc.enchantupgrade.mixin",
+  "plugin": "com.lucaciuc.enchantupgrade.EnchantUpgradeMixinPlugin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "AnvilMenuMixin",
+    "CrossbowItemMixin",
+    "EnchantmentMenuLapisSlotMixin",
+    "EnchantmentMenuMixin",
+    "FishingHookMixin",
+    "SmithingMenuMixin",
+    "compat.easyanvils.ModAnvilMenuCompatMixin",
+    "compat.easyanvils.VanillaAnvilMenuCompatMixin",
+    "compat.easymagic.ModEnchantmentMenuCompatMixin",
+    "compat.easymagic.ModEnchantmentMenuLapisSlotMixin",
+    "compat.infuser.InfuserMenuCompatMixin"
+  ],
+  "client": [
+    "client.EnchantUpgradeScreenMixin",
+    "compat.easyanvils.client.ModAnvilScreenCompatMixin",
+    "compat.easymagic.client.ModEnchantmentScreenCompatMixin",
+    "compat.infuser.client.InfuserMenuButtonCompatMixin",
+    "compat.infuser.client.InfuserScreenCompatMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

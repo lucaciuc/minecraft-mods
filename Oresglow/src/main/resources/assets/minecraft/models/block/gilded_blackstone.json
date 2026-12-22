@@ -1,0 +1,7 @@
+{
+  "parent": "oresglow:block/cube_emissive_ore",
+  "textures": {
+    "base": "minecraft:block/gilded_blackstone",
+    "emissive": "oresglow:block/gilded_blackstone_emissive"
+  }
+}

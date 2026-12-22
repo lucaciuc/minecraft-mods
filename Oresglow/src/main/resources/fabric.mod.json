@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "oresglow",
+  "version": "${version}",
+  "name": "Oresglow",
+  "description": "Client-side RTX-style emissive ores with animated glowing veins, wall-occluded ambient cave and entity lighting, crystal sparkles, and full Sodium, Iris, and Mod Menu support.",
+  "authors": [
+    "lucaciuc"
+  ],
+  "license": "All-Rights-Reserved",
+  "icon": "assets/oresglow/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.oresglow.OresglowClient"
+    ],
+    "modmenu": [
+      "com.oresglow.client.compat.OresglowModMenu"
+    ]
+  },
+  "mixins": [
+    "oresglow.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

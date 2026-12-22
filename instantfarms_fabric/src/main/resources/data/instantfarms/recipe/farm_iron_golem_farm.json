@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": "#minecraft:beds",
+    "F": "minecraft:fletching_table",
+    "I": "minecraft:iron_bars",
+    "N": "minecraft:name_tag",
+    "Z": "minecraft:water_bucket",
+    "L": "minecraft:lava_bucket",
+    "C": "minecraft:chest",
+    "H": "minecraft:hopper"
+  },
+  "pattern": [
+    "BFB",
+    "INZ",
+    "LCH"
+  ],
+  "result": {
+    "count": 1,
+    "id": "instantfarms:farm_iron_golem_farm"
+  }
+}

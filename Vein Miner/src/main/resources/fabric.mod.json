@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "veinminer",
+  "version": "${version}",
+  "name": "Vein Miner",
+  "description": "Ultra-fast vein & shaped mining by lucaciuc with real-time 3D Voxel Pattern Studio, animated Shape Roulette HUD, 2D plane flood, mass right-click tool actions, survival-safe undo, Iris-aware merged wireframe preview, SWAR Automine, and Ore Awareness.",
+  "authors": [
+    "lucaciuc"
+  ],
+  "license": "All-Rights-Reserved",
+  "icon": "assets/veinminer/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.veinminer.VeinMiner"
+    ],
+    "client": [
+      "com.veinminer.client.VeinMinerClient"
+    ]
+  },
+  "mixins": [
+    "veinminer.mixins.json",
+    {
+      "config": "veinminer.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "accessWidener": "veinminer.accesswidener",
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

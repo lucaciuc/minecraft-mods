@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "O": "minecraft:observer",
+    "P": "minecraft:piston",
+    "K": "minecraft:kelp",
+    "W": "minecraft:water_bucket",
+    "G": "minecraft:prismarine_bricks",
+    "C": "minecraft:chest",
+    "H": "minecraft:hopper"
+  },
+  "pattern": [
+    "OPO",
+    "KWK",
+    "GCH"
+  ],
+  "result": {
+    "count": 1,
+    "id": "instantfarms:farm_kelp"
+  }
+}

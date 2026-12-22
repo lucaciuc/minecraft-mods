@@ -1,0 +1,9 @@
+{
+  "parent": "oresglow:block/cube_column_emissive_ore",
+  "textures": {
+    "end": "minecraft:block/ancient_debris_top",
+    "side": "minecraft:block/ancient_debris_side",
+    "end_emissive": "oresglow:block/ancient_debris_top_emissive",
+    "side_emissive": "oresglow:block/ancient_debris_side_emissive"
+  }
+}

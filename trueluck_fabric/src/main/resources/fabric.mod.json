@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "trueluck",
+  "version": "${version}",
+  "name": "True Luck",
+  "description": "Makes positive Luck meaningfully affect mob spawns and caps, rare drops, XP, mob gear and variants, breeding and taming, chests, Trial Spawners and Vaults, bartering, fishing, mining, leaf drops, enchanting, durability, anvils, villagers, wandering traders, random-tick growth, and more. Bad Luck stays vanilla.",
+  "authors": [
+    "lucaciuc"
+  ],
+  "license": "All-Rights-Reserved",
+  "icon": "assets/trueluck/icon.png",
+  "environment": "*",
+  "mixins": [
+    "trueluck.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4",
+    "java": ">=25"
+  }
+}

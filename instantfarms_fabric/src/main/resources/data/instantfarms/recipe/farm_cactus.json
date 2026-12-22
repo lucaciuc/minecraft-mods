@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "G": "minecraft:glass",
+    "K": "minecraft:cactus",
+    "F": "minecraft:oak_fence",
+    "W": "minecraft:water_bucket",
+    "C": "minecraft:chest",
+    "H": "minecraft:hopper"
+  },
+  "pattern": [
+    "GKG",
+    "KFK",
+    "WCH"
+  ],
+  "result": {
+    "count": 1,
+    "id": "instantfarms:farm_cactus"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "required": true,
+  "package": "com.potionupgrade.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "BrewingStandBlockEntityMixin",
+    "BrewingStandMenuMixin",
+    "GiveGiftToHeroMixin",
+    "IngredientsSlotMixin",
+    "LivingEntityMixin",
+    "OminousBottleAmplifierMixin",
+    "PlayerMixin",
+    "PotionIngredientMixin",
+    "RaidMixin",
+    "ServerPlayerMixin",
+    "VillagerMixin"
+  ],
+  "client": [
+    "BrewingStandScreenMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

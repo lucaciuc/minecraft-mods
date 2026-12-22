@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "com.lucaciuc.daysleep.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "BedRuleMixin",
+    "ServerLevelMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

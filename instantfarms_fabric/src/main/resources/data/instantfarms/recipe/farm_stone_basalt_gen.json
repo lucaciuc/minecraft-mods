@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "I": "minecraft:blue_ice",
+    "O": "minecraft:obsidian",
+    "S": "minecraft:soul_soil",
+    "L": "minecraft:lava_bucket",
+    "W": "minecraft:water_bucket",
+    "B": "minecraft:polished_blackstone_bricks",
+    "C": "minecraft:chest",
+    "H": "minecraft:hopper"
+  },
+  "pattern": [
+    "IOI",
+    "SLW",
+    "BCH"
+  ],
+  "result": {
+    "count": 1,
+    "id": "instantfarms:farm_stone_basalt_gen"
+  }
+}

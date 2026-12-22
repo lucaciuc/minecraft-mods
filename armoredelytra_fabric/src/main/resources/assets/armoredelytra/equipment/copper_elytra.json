@@ -1,0 +1,13 @@
+{
+  "layers": {
+    "humanoid": [ { "texture": "armoredelytra:copper_elytra" } ],
+    "humanoid_baby": [ { "texture": "armoredelytra:copper_elytra" } ],
+    "wings": [ { "texture": "armoredelytra:copper_elytra", "use_player_texture": false } ]
+  },
+  "trim_overrides": [
+    {
+      "palette": "minecraft:trim/copper_darker",
+      "when": { "material": "minecraft:copper" }
+    }
+  ]
+}

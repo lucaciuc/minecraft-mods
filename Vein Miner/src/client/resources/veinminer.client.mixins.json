@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "com.veinminer.mixin.client",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "VeinDestroyProgressMixin",
+    "GuiGraphicsExtractorAccessor",
+    "MouseScrollMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

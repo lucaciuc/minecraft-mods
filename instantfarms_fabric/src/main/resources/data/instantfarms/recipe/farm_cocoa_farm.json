@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "J": "minecraft:jungle_log",
+    "B": "minecraft:cocoa_beans",
+    "L": "minecraft:lantern",
+    "C": "minecraft:chest"
+  },
+  "pattern": [
+    "JBJ",
+    "BLB",
+    "JCJ"
+  ],
+  "result": {
+    "count": 1,
+    "id": "instantfarms:farm_cocoa_farm"
+  }
+}

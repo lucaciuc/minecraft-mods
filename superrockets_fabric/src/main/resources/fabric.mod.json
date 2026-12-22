@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "superrockets",
+  "version": "${version}",
+  "name": "Super Rockets",
+  "description": "Stack up to 256 Firework Stars onto a single Firework Rocket using vanilla Minecraft's exact damage formula (5 + 2 × stars = up to 517 HP / 258.5 hearts!). Works in Crafting Tables and Anvils (including Easy Anvils), shows compact damage tooltips, and caps client burst particles so 256-star rockets stay smooth.",
+  "authors": [
+    "lucaciuc"
+  ],
+  "license": "All-Rights-Reserved",
+  "icon": "assets/superrockets/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.lucaciuc.superrockets.SuperRocketsMod"
+    ]
+  },
+  "mixins": [
+    "superrockets.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

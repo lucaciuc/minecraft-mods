@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "attuned=false,level=1": {
+      "model": "minecraft:block/water_cauldron_level1"
+    },
+    "attuned=false,level=2": {
+      "model": "minecraft:block/water_cauldron_level2"
+    },
+    "attuned=false,level=3": {
+      "model": "minecraft:block/water_cauldron_full"
+    },
+    "attuned=true,level=1": {
+      "model": "minecraft:block/water_cauldron_level1"
+    },
+    "attuned=true,level=2": {
+      "model": "minecraft:block/water_cauldron_level2"
+    },
+    "attuned=true,level=3": {
+      "model": "minecraft:block/water_cauldron_full"
+    }
+  }
+}

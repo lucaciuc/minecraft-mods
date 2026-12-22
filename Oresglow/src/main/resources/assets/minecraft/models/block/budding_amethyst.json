@@ -1,0 +1,7 @@
+{
+  "parent": "oresglow:block/cube_emissive_ore",
+  "textures": {
+    "base": "minecraft:block/budding_amethyst",
+    "emissive": "oresglow:block/budding_amethyst_emissive"
+  }
+}
