@@ -9,9 +9,13 @@
     "recipes": [
       "instantfarms:farm_crafter",
       "instantfarms:farm_wheat_farm",
+      "instantfarms:farm_mega_wheat_farm",
       "instantfarms:farm_sugar_cane",
+      "instantfarms:farm_mega_sugar_cane",
       "instantfarms:farm_bamboo",
+      "instantfarms:farm_mega_bamboo",
       "instantfarms:farm_pumpkin_melon",
+      "instantfarms:farm_mega_pumpkin_melon",
       "instantfarms:farm_kelp",
       "instantfarms:farm_cactus",
       "instantfarms:farm_cobblestone_gen",

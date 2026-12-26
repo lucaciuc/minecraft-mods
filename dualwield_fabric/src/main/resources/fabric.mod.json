@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "dualwield",
+  "version": "${version}",
+  "name": "Dual Wield",
+  "description": "Fight with a weapon in each hand. Bows and Crossbows fire in turns while you hold right-click, Swords, Axes, Maces and Spears swing in turns on left-click, two Tridents fly together, and two tools mine faster than one.",
+  "authors": [
+    "lucaciuc"
+  ],
+  "license": "All-Rights-Reserved",
+  "icon": "assets/dualwield/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.lucaciuc.dualwield.DualWieldMod"
+    ]
+  },
+  "mixins": [
+    "dualwield.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "fabric-api": "*",
+    "minecraft": "~26.4",
+    "java": ">=25"
+  },
+  "breaks": {
+    "dualcrossbows": "*"
+  }
+}

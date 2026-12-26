@@ -2,6 +2,7 @@ package com.lucaciuc.instantfarms;
 
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -48,11 +49,9 @@ public final class InstantFarmsBlocks {
             ResourceKey<Item> key = ResourceKey.create(
                     Registries.ITEM, Identifier.fromNamespaceAndPath(InstantFarmsMod.MOD_ID, "farm_" + bp.id)
             );
-            Item item = Registry.register(
-                    BuiltInRegistries.ITEM,
-                    key,
-                    new FarmKitItem(bp.id, new Item.Properties().setId(key).stacksTo(16))
-            );
+            Item.Properties props = new Item.Properties().setId(key).stacksTo(16);
+            if (bp.megaOf != null) props.component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+            Item item = Registry.register(BuiltInRegistries.ITEM, key, new FarmKitItem(bp.id, props));
             FARM_KIT_ITEMS.put(bp.id, item);
         }
     }

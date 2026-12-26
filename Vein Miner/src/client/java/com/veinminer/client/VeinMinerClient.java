@@ -17,6 +17,7 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -27,6 +28,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.ItemStack;
 
 public class VeinMinerClient implements ClientModInitializer {
 
@@ -74,7 +76,13 @@ public class VeinMinerClient implements ClientModInitializer {
             return false;
         }
         LocalPlayer player = client.player;
-        if (!VeinMiningLogic.isValidDiggingTool(player.getMainHandItem())) {
+        ItemStack tool = player.getMainHandItem();
+        if (!VeinMiningLogic.isValidDiggingTool(tool)) {
+            return false;
+        }
+        // Sneaking with an axe is for Tree Miner. The shape key still works with an axe.
+        if (VeinMiningLogic.isValidAxeTool(tool) && !VeinMiningLogic.isValidPickaxe(tool)
+                && FabricLoader.getInstance().isModLoaded("treeminer")) {
             return false;
         }
         boolean customBound = isCustomActivateKeyBound();
@@ -123,9 +131,9 @@ public class VeinMinerClient implements ClientModInitializer {
         ));
 
         cycleShapeKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                "key.veinminer.cycle_shape",
+                "key.veinminer.next_shape", // was cycle_shape on G, which is also the Fullbright key
                 InputConstants.Type.KEYBOARD,
-                InputConstants.KEY_G,
+                InputConstants.KEY_B,
                 VEINMINER_CATEGORY
         ));
 

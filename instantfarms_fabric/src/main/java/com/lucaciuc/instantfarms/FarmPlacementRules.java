@@ -16,6 +16,9 @@ public final class FarmPlacementRules {
         if (state == null || state.isAir()) {
             return true;
         }
+        if (!state.getFluidState().isEmpty()) {
+            return false; // water would run into the farm and stop it
+        }
         if (state.is(Blocks.SHORT_GRASS)
                 || state.is(Blocks.TALL_GRASS)
                 || state.is(Blocks.FERN)

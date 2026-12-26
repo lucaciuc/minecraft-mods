@@ -35,36 +35,63 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Complete catalog of the Top 20 Essential Survival Farms for Instant Farms 1.0.0 by lucaciuc.
- * Every farm computes its exact 1:1 Bill of Materials directly from its placed BlockStates,
- * container contents, and starter-entity equivalents. Local {@code +Z} (SOUTH) faces the player.
+ * All farms. The current layouts live in PlantFarms, FieldFarms, StoneFarms and MobFarms. The build methods
+ * in this class are the layouts from before 1.3.0 and 1.4.0: nobody can craft them any more, but farms that already stand
+ * in a world still need them to be protected and packed up. Local {@code +Z} (SOUTH) faces the player.
  */
 public final class FarmRegistry {
     private static final Map<String, FarmBlueprint> BY_ID = new LinkedHashMap<>();
     private static final List<FarmBlueprint> ALL = new ArrayList<>();
+    /** Layouts from before 1.3.0 and 1.4.0. Not craftable any more, but farms already placed in a world still use them. */
+    private static final List<FarmBlueprint> LEGACY = new ArrayList<>();
 
     static {
-        register(buildWheatFarm());
-        register(buildSugarCaneFarm());
-        register(buildBambooFarm());
-        register(buildPumpkinMelonFarm());
-        register(buildKelpFarm());
-        register(buildCactusFarm());
-        register(buildCobbleGen());
-        register(buildStoneBasaltGen());
-        register(buildWoolFarm());
-        register(buildHoneyFarm());
-        register(buildChickenCooker());
-        register(buildCowPen());
-        register(buildMossBonemealFarm());
-        register(buildBerryFarm());
-        register(buildCocoaFarm());
-        register(buildDripstoneLavaFarm());
-        register(buildNetherWartFarm());
-        register(buildSuperSmelter());
-        register(buildMobGrinder());
-        register(buildCreeperGunpowderFarm());
-        register(buildIronGolemFarm());
+        register(PlantFarms.crops());
+        register(PlantFarms.megaCrops());
+        register(PlantFarms.sugarCane());
+        register(PlantFarms.megaSugarCane());
+        register(PlantFarms.bamboo());
+        register(PlantFarms.megaBamboo());
+        register(PlantFarms.pumpkinMelon());
+        register(PlantFarms.megaPumpkinMelon());
+        register(FieldFarms.kelp());
+        register(FieldFarms.cactus());
+        register(FieldFarms.berries());
+        register(FieldFarms.cocoa());
+        register(FieldFarms.netherWart());
+        register(StoneFarms.cobblestone());
+        register(StoneFarms.stoneBasalt());
+        register(StoneFarms.dripstoneLava());
+        register(StoneFarms.boneMeal());
+        register(StoneFarms.superSmelter());
+        register(MobFarms.wool());
+        register(MobFarms.honey());
+        register(MobFarms.chicken());
+        register(MobFarms.cow());
+        register(MobFarms.iron());
+        register(MobFarms.mobGrinder());
+        register(MobFarms.creeper());
+        LEGACY.add(buildWheatFarm());
+        LEGACY.add(buildSugarCaneFarm());
+        LEGACY.add(buildBambooFarm());
+        LEGACY.add(buildPumpkinMelonFarm());
+        LEGACY.add(buildKelpFarm());
+        LEGACY.add(buildCactusFarm());
+        LEGACY.add(buildCobbleGen());
+        LEGACY.add(buildStoneBasaltGen());
+        LEGACY.add(buildWoolFarm());
+        LEGACY.add(buildHoneyFarm());
+        LEGACY.add(buildChickenCooker());
+        LEGACY.add(buildCowPen());
+        LEGACY.add(buildMossBonemealFarm());
+        LEGACY.add(buildBerryFarm());
+        LEGACY.add(buildCocoaFarm());
+        LEGACY.add(buildDripstoneLavaFarm());
+        LEGACY.add(buildNetherWartFarm());
+        LEGACY.add(buildSuperSmelter());
+        LEGACY.add(buildMobGrinder());
+        LEGACY.add(buildCreeperGunpowderFarm());
+        LEGACY.add(buildIronGolemFarm());
     }
 
     private FarmRegistry() {
@@ -81,6 +108,16 @@ public final class FarmRegistry {
 
     public static FarmBlueprint get(String id) {
         return id == null ? null : BY_ID.get(id);
+    }
+
+    /** The layout a placed farm was really built with, found by its saved size. Null if no known layout fits. */
+    public static FarmBlueprint forPlaced(String id, int sizeX, int sizeY, int sizeZ) {
+        FarmBlueprint now = get(id);
+        if (now != null && now.sizeX == sizeX && now.sizeY == sizeY && now.sizeZ == sizeZ) return now;
+        for (FarmBlueprint old : LEGACY) {
+            if (old.id.equals(id) && old.sizeX == sizeX && old.sizeY == sizeY && old.sizeZ == sizeZ) return old;
+        }
+        return null;
     }
 
     // ---- Shared state helpers ----

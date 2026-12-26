@@ -449,6 +449,9 @@ public class AutoMinerLogic {
             }
 
             if (sizeValid) {
+                if (FarmGuard.isFarmBlock(this.level, new BlockPos(worldX, worldY, worldZ))) {
+                    return;
+                }
                 if (findSafeLandingSpot(this.level, worldX, worldY, worldZ, this.blockMatcher, block, this.oneByOne, false) != null) {
                     this.hasClosest = true;
                     this.closestX = worldX;
@@ -897,6 +900,7 @@ public class AutoMinerLogic {
         if (state.hasBlockEntity()) return false;
         float destroySpeed = state.getDestroySpeed(probe.level, probe.mutable);
         if (destroySpeed < 0.0F || destroySpeed > 4.5F) return false;
+        if (FarmGuard.isFarmBlock(probe.level, probe.mutable)) return false;
         Block block = state.getBlock();
         if (block == veinBlock || targetMatcher.test(block)) return false;
         return !VeinMiningLogic.isProtectedOreOrConfigured(block);

@@ -319,7 +319,7 @@ public final class VeinUndoAndTools {
                 long pLong = targets[i];
                 mut.set(BlockPos.getX(pLong), BlockPos.getY(pLong), BlockPos.getZ(pLong));
                 BlockState st = serverLevel.getBlockState(mut);
-                if (st.isAir() || st.hasBlockEntity()) continue;
+                if (st.isAir() || st.hasBlockEntity() || FarmGuard.isFarmBlock(serverLevel, mut)) continue;
                 // Only apply to matching block type (or same group) so mass-strip/till never mutates unrelated blocks
                 if (st.getBlock() != originBlock) {
                     int g0 = VeinMiningLogic.getBlockGroupId(originBlock);

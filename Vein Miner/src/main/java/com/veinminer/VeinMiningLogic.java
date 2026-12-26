@@ -1341,6 +1341,9 @@ public class VeinMiningLogic {
                     }
                 }
 
+                if (FarmGuard.isFarmBlock(world, breakMut)) {
+                    continue;
+                }
                 BlockEntity be = state.hasBlockEntity()
                         ? (dropChunk != null ? dropChunk.getBlockEntity(breakMut) : world.getBlockEntity(breakMut))
                         : null;
@@ -1874,7 +1877,8 @@ public class VeinMiningLogic {
             BlockPos candidate = BlockPos.of(job.blocks[job.currentIndex++]);
             BlockState candidateState = job.level.getBlockState(candidate);
             Block candBlock = candidateState.getBlock();
-            if (candBlock == job.targetBlock || (targetGroupId > 0 && getBlockGroupId(candBlock) == targetGroupId)) {
+            if ((candBlock == job.targetBlock || (targetGroupId > 0 && getBlockGroupId(candBlock) == targetGroupId))
+                    && !FarmGuard.isFarmBlock(job.level, candidate)) {
                 pos = candidate;
                 state = candidateState;
                 break;

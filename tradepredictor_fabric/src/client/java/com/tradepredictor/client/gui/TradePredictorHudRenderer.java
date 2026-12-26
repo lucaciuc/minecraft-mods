@@ -7,6 +7,7 @@ import com.tradepredictor.model.PredictedRoll;
 import com.tradepredictor.model.TargetBook;
 import com.tradepredictor.model.TargetMatch;
 import com.tradepredictor.network.TradePredictionPayload;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -15,12 +16,15 @@ import net.minecraft.world.effect.MobEffectInstance;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * Renders the RoyaleAPI-style upcoming Librarian trade cycle overlay both as an in-world HUD
  * and as a companion panel next to the Villager {@link MerchantScreen}.
  */
 public final class TradePredictorHudRenderer {
+
+    private static final int HUD_GAP = 4;
 
     private TradePredictorHudRenderer() {
     }
@@ -71,7 +75,41 @@ public final class TradePredictorHudRenderer {
             }
         }
 
-        drawCard(graphics, font, x, y, panelW, panelH, pred, lines, true);
+        boolean fromBottom = cfg.hudCorner == TradePredictorConfig.HudCorner.BOTTOM_LEFT
+                || cfg.hudCorner == TradePredictorConfig.HudCorner.BOTTOM_RIGHT;
+        int[] spot = keepClearOfDurabilityHud(x, y, panelW, panelH, sw, sh, fromBottom);
+        drawCard(graphics, font, spot[0], spot[1], panelW, panelH, pred, lines, true);
+    }
+
+    /** Moves the card below (or above) the counters of Durability HUD, or beside them if there is no room for that. */
+    private static int[] keepClearOfDurabilityHud(int x, int y, int w, int h, int sw, int sh, boolean fromBottom) {
+        if (!(FabricLoader.getInstance().getObjectShare().get("durabilityhud:shown_boxes") instanceof Supplier<?> shared)
+                || !(shared.get() instanceof List<?> boxes)) {
+            return new int[]{x, y};
+        }
+        int[] first = firstOverlap(boxes, x, y, w, h);
+        if (first == null) {
+            return new int[]{x, y};
+        }
+        int movedY = y;
+        for (int[] box = first; box != null; box = firstOverlap(boxes, x, movedY, w, h)) {
+            movedY = fromBottom ? box[1] - h - HUD_GAP : box[1] + box[3] + HUD_GAP;
+            if (movedY < 0 || movedY + h > sh) {
+                int movedX = x > sw / 2 - w / 2 ? first[0] - w - HUD_GAP : first[0] + first[2] + HUD_GAP;
+                return new int[]{Math.clamp(movedX, 0, Math.max(0, sw - w)), y};
+            }
+        }
+        return new int[]{x, movedY};
+    }
+
+    private static int[] firstOverlap(List<?> boxes, int x, int y, int w, int h) {
+        for (Object entry : boxes) {
+            if (entry instanceof int[] box && box.length == 4
+                    && x < box[0] + box[2] && box[0] < x + w && y < box[1] + box[3] && box[1] < y + h) {
+                return box;
+            }
+        }
+        return null;
     }
 
     public static void renderMerchantOverlay(

@@ -229,28 +229,34 @@ public final class FarmPlacementPreviewClient {
         int maxY = level.getMaxY();
 
         for (FarmBlueprint.BlockEntry e : bp.blocks) {
-            BlockPos pos = bp.transformPos(anchorOrigin, e.x(), e.y(), e.z(), frontFacing);
-            if (pos.getY() < minY || pos.getY() >= maxY) {
-                blockerCount++;
-                continue;
+            scanSpot(level, bp.transformPos(anchorOrigin, e.x(), e.y(), e.z(), frontFacing), minY, maxY);
+        }
+        for (BlockPos a : bp.air) {
+            scanSpot(level, bp.transformPos(anchorOrigin, a.getX(), a.getY(), a.getZ(), frontFacing), minY, maxY);
+        }
+    }
+
+    private static void scanSpot(ClientLevel level, BlockPos pos, int minY, int maxY) {
+        if (pos.getY() < minY || pos.getY() > maxY) {
+            blockerCount++;
+            return;
+        }
+        BlockState cur = level.getBlockState(pos);
+        if (!FarmPlacementRules.isReplaceable(cur)) {
+            blockerCount++;
+            if (blkRenderCount < MAX_BLOCKERS) {
+                blkX[blkRenderCount] = pos.getX();
+                blkY[blkRenderCount] = pos.getY();
+                blkZ[blkRenderCount] = pos.getZ();
+                blkRenderCount++;
             }
-            BlockState cur = level.getBlockState(pos);
-            if (!FarmPlacementRules.isReplaceable(cur)) {
-                blockerCount++;
-                if (blkRenderCount < MAX_BLOCKERS) {
-                    blkX[blkRenderCount] = pos.getX();
-                    blkY[blkRenderCount] = pos.getY();
-                    blkZ[blkRenderCount] = pos.getZ();
-                    blkRenderCount++;
-                }
-            } else if (!cur.isAir()) {
-                foliageCount++;
-                if (folRenderCount < MAX_FOLIAGE) {
-                    folX[folRenderCount] = pos.getX();
-                    folY[folRenderCount] = pos.getY();
-                    folZ[folRenderCount] = pos.getZ();
-                    folRenderCount++;
-                }
+        } else if (!cur.isAir()) {
+            foliageCount++;
+            if (folRenderCount < MAX_FOLIAGE) {
+                folX[folRenderCount] = pos.getX();
+                folY[folRenderCount] = pos.getY();
+                folZ[folRenderCount] = pos.getZ();
+                folRenderCount++;
             }
         }
     }

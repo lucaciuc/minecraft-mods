@@ -136,7 +136,7 @@ public class VeinMinerScreen extends Screen {
                 btn -> this.minecraft.setScreenAndShow(new MiningPatternScreen(this))
         ).bounds(cx - 150, 28, 195, 20)
                 .tooltip(Tooltip.create(Component.literal(
-                        "Open the Visual Pattern Selector & 3D Pattern Designer.\nChoose Ore Vein, 3x3, Tunnels, Stairs, Cube, or draw custom 7x7x8 patterns.\nShortcut: press G to cycle shapes, or Shift+G to open directly.")))
+                        "Open the Visual Pattern Selector & 3D Pattern Designer.\nChoose Ore Vein, 3x3, Tunnels, Stairs, Cube, or draw custom 7x7x8 patterns.\nShortcut: press B to cycle shapes, or Shift+B to open directly.")))
                 .build();
         this.addRenderableWidget(this.miningShapeBtn);
 

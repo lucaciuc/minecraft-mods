@@ -20,7 +20,7 @@ import java.util.List;
  * Lightweight, zero-allocation client HUD overlay by lucaciuc:
  * <ul>
  *   <li>Crisp 8x8 crosshair eligibility micro-icon + live block count badge</li>
- *   <li>Animated Shape Roulette Carousel (slides smoothly on Activation+Scroll or G)</li>
+ *   <li>Animated Shape Roulette Carousel (slides smoothly on Activation+Scroll or B)</li>
  *   <li>Live 16-segment Depth Bar (on Activation+Ctrl+Scroll or Alt+Scroll)</li>
  * </ul>
  */

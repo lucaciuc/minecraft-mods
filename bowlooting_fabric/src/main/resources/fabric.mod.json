@@ -3,7 +3,7 @@
   "id": "bowlooting",
   "version": "${version}",
   "name": "Bow Looting",
-  "description": "Adds Looting to Bows and Crossbows (preserving bonuses on arrows, crossbow rockets, and arrow-redirected Ghast fireballs), plus ports Power, Punch, Flame, and Infinity to Crossbows and Piercing, Multishot, and Quick Charge to Bows.",
+  "description": "Adds Looting to Bows and Crossbows (preserving bonuses on arrows, crossbow rockets, and arrow-redirected Ghast fireballs), plus ports Power, Punch, Flame, and Infinity to Crossbows and Piercing, Multishot, and Quick Charge to Bows. Infinity and Mending can go on the same weapon.",
   "authors": [
     "lucaciuc"
   ],

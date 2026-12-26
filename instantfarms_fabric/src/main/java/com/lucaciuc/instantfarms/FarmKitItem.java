@@ -34,9 +34,11 @@ public final class FarmKitItem extends Item {
             if (!bp.entitySummary.isEmpty()) {
                 tooltip.accept(Component.literal("Includes: " + bp.entitySummary).withStyle(ChatFormatting.GOLD));
             }
+            KitContents.missing(stack).forEach((key, n) -> tooltip.accept(
+                    Component.literal("Missing: " + n + " " + KitContents.describe(key)).withStyle(ChatFormatting.RED)));
             tooltip.accept(Component.literal("R-Click ground: 3D Preview").withStyle(ChatFormatting.GRAY));
             tooltip.accept(Component.literal("R: Rotate · R-Click: Build · L-Click: Cancel").withStyle(ChatFormatting.DARK_GRAY));
-            tooltip.accept(Component.literal("Sneak + Break farm block: Pack whole farm back up").withStyle(ChatFormatting.GREEN));
+            tooltip.accept(Component.literal("Sneak + hit the farm twice with an empty hand: Pack it back up").withStyle(ChatFormatting.GREEN));
         }
     }
 }

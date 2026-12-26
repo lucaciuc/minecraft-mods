@@ -45,6 +45,8 @@ public abstract class AnimalTwinsLuckMixin {
                 double ox = (self.getRandom().nextDouble() - 0.5) * 0.6;
                 double oz = (self.getRandom().nextDouble() - 0.5) * 0.6;
                 twin.snapTo(self.getX() + ox, self.getY(), self.getZ() + oz, 0.0f, 0.0f);
+                // The game's own step for a newborn. Mods like Rare Horse Breeding make the foal tame there.
+                self.finalizeSpawnChildFromBreeding(level, partner, twin);
                 level.addFreshEntityWithPassengers(twin);
             }
         } finally {

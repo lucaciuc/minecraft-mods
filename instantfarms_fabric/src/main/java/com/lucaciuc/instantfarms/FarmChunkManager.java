@@ -6,6 +6,7 @@ import com.google.gson.reflect.TypeToken;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -19,11 +20,14 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Prediction;
 import net.minecraft.world.Container;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.animal.bee.Bee;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
@@ -33,45 +37,38 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BeehiveBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
 /**
- * Keeps every placed Instant Farm 100% active even when no player is in its chunks or dimension.
+ * Knows every placed farm: keeps its chunks loaded and running, protects its blocks, packs it up again and lets
+ * {@link FarmWork} do the jobs that need the mod itself.
  * <p>
- * MC 26.4 technical facts verified directly from bytecode:
- * <ul>
- *   <li>{@code TicketType.FORCED} has flags {@code PERSIST | LOADING | SIMULATION | KEEP_DIMENSION_ACTIVE}.</li>
- *   <li>{@code ServerChunkCache.tickChunks} runs {@code level.tickChunk(chunk, randomTickSpeed)} via
- *       {@code forEachEntityTickingChunk} — so ALL crops, grass regrowth, dripstone, bees, sheep,
- *       chickens, cows, villagers, iron golems, hoppers, pistons, observers, minecarts, and furnaces
- *       run natively in force-loaded chunks even across dimensions.</li>
- *   <li>Natural hostile spawning ({@code ChunkMap.collectSpawningChunks}) and {@code Mob.checkDespawn}
- *       still enforce a 128-block player sphere, so this manager runs a lightweight, lag-capped
- *       farm-local darkroom spawner for {@code mob_grinder} and {@code creeper_gunpowder} ONLY when
- *       no real player is within 128 blocks.</li>
- * </ul>
+ * Force-loaded chunks run without a player nearby: plants, animals, villagers, minecarts and redstone. Only natural
+ * monster spawning needs a player, so the mod spawns those itself. Nothing runs while the whole server is paused.
  */
 public final class FarmChunkManager {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Type LIST_TYPE = new TypeToken<List<FarmRecord>>() {}.getType();
-    private static final int SPAWN_INTERVAL_TICKS = 40;
     private static final int MAX_MOBS_PER_FARM = 8;
     private static final int MAX_CREEPERS_PER_FARM = 24; // 3 per layer across 8 optimal stacked layers
 
@@ -81,7 +78,12 @@ public final class FarmChunkManager {
         int x, y, z;
         String facing;
         int sizeX, sizeY, sizeZ;
+        /** One entry per mob of the blueprint, empty if it was missing from the start. */
         List<String> entityUuids;
+        /** Null for farms placed before 1.4.0. Everybody may pack those up. */
+        String owner;
+        /** Its chunks were released by command. The farm stays protected. */
+        boolean released;
         transient Set<Long> blockPosCache;
 
         FarmRecord(String farmId, String dimension, BlockPos origin, Direction facing, int sizeX, int sizeY, int sizeZ, List<String> entityUuids) {
@@ -115,6 +117,14 @@ public final class FarmChunkManager {
             return blockPosCache.contains(pos.asLong());
         }
 
+        FarmBlueprint blueprint() {
+            return FarmRegistry.forPlaced(farmId, sizeX, sizeY, sizeZ);
+        }
+
+        AABB box() {
+            return new AABB(x, y, z, x + rotatedSizeX(), y + sizeY, z + rotatedSizeZ());
+        }
+
         BlockPos origin() {
             return new BlockPos(x, y, z);
         }
@@ -142,8 +152,14 @@ public final class FarmChunkManager {
     private static final List<FarmRecord> ACTIVE_FARMS = new ArrayList<>();
     private static final Map<String, Map<Long, Integer>> CHUNK_REFS = new HashMap<>();
     private static final Map<String, Map<Long, List<FarmRecord>>> CHUNK_INDEX = new HashMap<>();
-    private static final Map<String, Integer> TICK_COUNTERS = new HashMap<>();
     private static MinecraftServer activeServer = null;
+
+    /** A first hit on a farm. The second one has to follow within {@link #PACK_CONFIRM_TICKS}. */
+    private record PackRequest(FarmRecord farm, long time) {
+    }
+
+    private static final int PACK_CONFIRM_TICKS = 100;
+    private static final Map<UUID, PackRequest> PACK_REQUESTS = new HashMap<>();
 
     // 4 dry 3x3 quadrant offsets shared by mob_grinder and creeper_gunpowder darkrooms
     private static final int[][] MOB_GRINDER_PADS = {
@@ -163,6 +179,9 @@ public final class FarmChunkManager {
             {2, 8}, {3, 8}, {4, 8}, {5, 8}, {6, 8}, {7, 8}, {8, 8}
     };
 
+    private static final Set<EntityType<?>> FARM_ANIMALS = Set.of(EntityTypes.SHEEP, EntityTypes.COW, EntityTypes.CHICKEN,
+            EntityTypes.BEE, EntityTypes.FOX, EntityTypes.CAT);
+
     private FarmChunkManager() {
     }
 
@@ -175,7 +194,6 @@ public final class FarmChunkManager {
         ACTIVE_FARMS.clear();
         CHUNK_REFS.clear();
         CHUNK_INDEX.clear();
-        TICK_COUNTERS.clear();
 
         Path file = saveFile(server);
         if (Files.exists(file)) {
@@ -189,13 +207,23 @@ public final class FarmChunkManager {
                         ACTIVE_FARMS.add(rec);
                         indexFarm(rec, true);
                         ServerLevel lvl = server.getLevel(rec.dimensionKey());
-                        if (lvl != null) {
+                        if (lvl != null && !rec.released) {
                             refChunks(lvl, rec, +1);
                         }
                     }
                 }
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                Path backup = file.resolveSibling("instantfarms_active.broken-" + System.currentTimeMillis() + ".json");
+                FarmConfig.LOG.error("Could not read the list of placed farms. It is kept as {}", backup.getFileName(), e);
+                try {
+                    Files.move(file, backup);
+                } catch (Exception again) {
+                    FarmConfig.LOG.error("Could not keep a copy of {}", file, again);
+                }
             }
+        }
+        if (FarmConfig.pauseSeconds(server) > 0) {
+            FarmConfig.LOG.warn("This server pauses {} seconds after the last player leaves, and all farms pause with it. Set pause-when-empty-seconds=-1 in server.properties to keep them running.", FarmConfig.pauseSeconds(server));
         }
     }
 
@@ -204,7 +232,7 @@ public final class FarmChunkManager {
         ACTIVE_FARMS.clear();
         CHUNK_REFS.clear();
         CHUNK_INDEX.clear();
-        TICK_COUNTERS.clear();
+        PACK_REQUESTS.clear();
         activeServer = null;
     }
 
@@ -213,48 +241,75 @@ public final class FarmChunkManager {
         try {
             Path file = saveFile(server);
             Files.createDirectories(file.getParent());
-            Files.writeString(file, GSON.toJson(ACTIVE_FARMS), StandardCharsets.UTF_8);
-        } catch (Exception ignored) {
+            // Written beside the old file first, so a crash in the middle cannot destroy the list
+            Path fresh = file.resolveSibling(file.getFileName() + ".new");
+            Files.writeString(fresh, GSON.toJson(ACTIVE_FARMS), StandardCharsets.UTF_8);
+            Files.move(fresh, file, StandardCopyOption.REPLACE_EXISTING);
+        } catch (Exception e) {
+            FarmConfig.LOG.error("Could not save the list of placed farms", e);
         }
     }
 
-    public static void registerFarm(ServerLevel level, FarmBlueprint bp, BlockPos origin, Direction frontFacing, List<UUID> spawnedIds) {
-        List<String> idStrings = new ArrayList<>(spawnedIds.size());
-        for (UUID u : spawnedIds) {
-            idStrings.add(u.toString());
-        }
+    public static void registerFarm(ServerLevel level, FarmBlueprint bp, BlockPos origin, Direction frontFacing, List<String> spawnedIds, UUID owner) {
         FarmRecord rec = new FarmRecord(
                 bp.id,
                 level.dimension().identifier().toString(),
                 origin,
                 frontFacing,
                 bp.sizeX, bp.sizeY, bp.sizeZ,
-                idStrings
+                spawnedIds
         );
+        rec.owner = owner.toString();
         ACTIVE_FARMS.add(rec);
         indexFarm(rec, true);
         refChunks(level, rec, +1);
         save(level.getServer());
     }
 
-    public static void unregisterFarm(ServerLevel level, String farmId, BlockPos origin) {
+    private static FarmRecord find(ServerLevel level, String farmId, BlockPos origin) {
         String dim = level.dimension().identifier().toString();
-        Iterator<FarmRecord> it = ACTIVE_FARMS.iterator();
-        boolean changed = false;
-        while (it.hasNext()) {
-            FarmRecord rec = it.next();
-            if (dim.equals(rec.dimension) && farmId.equals(rec.farmId)
-                    && rec.x == origin.getX() && rec.y == origin.getY() && rec.z == origin.getZ()) {
-                indexFarm(rec, false);
-                refChunks(level, rec, -1);
-                it.remove();
-                changed = true;
-                break;
-            }
+        for (FarmRecord rec : ACTIVE_FARMS) {
+            if (dim.equals(rec.dimension) && farmId.equals(rec.farmId) && rec.origin().equals(origin)) return rec;
         }
-        if (changed) {
-            save(level.getServer());
+        return null;
+    }
+
+    /** Packs up the farm at this origin. False if it is no longer there. */
+    static boolean packUp(ServerLevel level, ServerPlayer player, String farmId, BlockPos origin) {
+        FarmRecord rec = find(level, farmId, origin);
+        FarmBlueprint bp = rec == null ? null : rec.blueprint();
+        if (bp == null) return false;
+        pickupFarm(level, player, rec, bp);
+        return true;
+    }
+
+    static boolean hasSameFarmWithin(ServerLevel level, String farmId, BlockPos origin, int distance) {
+        String dim = level.dimension().identifier().toString();
+        for (FarmRecord rec : ACTIVE_FARMS) {
+            if (dim.equals(rec.dimension) && farmId.equals(rec.farmId) && !rec.origin().equals(origin)
+                    && rec.origin().closerThan(origin, distance)) return true;
         }
+        return false;
+    }
+
+    /** The chest that a replanting dispenser at this position takes from, or null outside a farm. */
+    static BlockPos storeFor(ServerLevel level, BlockPos dispenser) {
+        Map<Long, List<FarmRecord>> byChunk = CHUNK_INDEX.get(level.dimension().identifier().toString());
+        List<FarmRecord> here = byChunk == null ? null : byChunk.get(ChunkPos.pack(dispenser.getX() >> 4, dispenser.getZ() >> 4));
+        if (here == null) return null;
+        for (FarmRecord rec : here) {
+            FarmBlueprint bp = rec.blueprint();
+            if (bp == null || bp.replantStore == null || !rec.containsBlock(dispenser, bp)) continue;
+            BlockPos s = bp.replantStore;
+            return bp.transformPos(rec.origin(), s.getX(), s.getY(), s.getZ(), rec.frontFacing());
+        }
+        return null;
+    }
+
+    private static boolean mayManage(ServerPlayer player, FarmRecord rec) {
+        MinecraftServer server = player.level().getServer();
+        return rec.owner == null || rec.owner.equals(player.getUUID().toString()) || server.isSingleplayer()
+                || server.getPlayerList().isOp(player.nameAndId());
     }
 
     private static void indexFarm(FarmRecord rec, boolean add) {
@@ -279,59 +334,83 @@ public final class FarmChunkManager {
         }
     }
 
-    /**
-     * Tracks every placed farm block in O(1) chunk-indexed lookup:
-     * <ul>
-     *   <li>Harvestable crops and generator outputs (cobblestone/basalt slots) break normally.</li>
-     *   <li>Breaking any structural block WITHOUT sneaking is blocked safely with an action-bar hint.</li>
-     *   <li><b>Sneak + Break</b> any structural block packs the entire farm cleanly back into a Farm Kit
-     *       (dropping all non-starter stored loot, discarding starter entities, and releasing chunks).</li>
-     * </ul>
-     */
-    public static boolean onBlockBreak(Level level, Player player, BlockPos pos, BlockState state, BlockEntity be) {
-        if (!(level instanceof ServerLevel sl) || !(player instanceof ServerPlayer sp)) {
-            return true;
+    /** The farm that this block belongs to, or null. Crops and mined blocks are not part of a farm. */
+    private static FarmRecord farmAt(Level level, BlockPos pos, BlockState state) {
+        if (level.isClientSide()) return null;
+        Map<Long, List<FarmRecord>> byChunk = CHUNK_INDEX.get(level.dimension().identifier().toString());
+        List<FarmRecord> candidates = byChunk == null ? null : byChunk.get(ChunkPos.pack(pos.getX() >> 4, pos.getZ() >> 4));
+        if (candidates == null) return null;
+        for (FarmRecord rec : candidates) {
+            FarmBlueprint bp = rec.blueprint();
+            if (bp != null && rec.containsBlock(pos, bp)) {
+                return isHarvestableBlock(bp, rec, pos, state) ? null : rec;
+            }
         }
-        String dim = sl.dimension().identifier().toString();
-        Map<Long, List<FarmRecord>> byChunk = CHUNK_INDEX.get(dim);
-        if (byChunk == null) {
-            return true;
-        }
-        List<FarmRecord> candidates = byChunk.get(ChunkPos.pack(pos.getX() >> 4, pos.getZ() >> 4));
-        if (candidates == null || candidates.isEmpty()) {
-            return true;
-        }
+        return null;
+    }
 
-        for (int i = 0; i < candidates.size(); i++) {
-            FarmRecord rec = candidates.get(i);
-            FarmBlueprint bp = FarmRegistry.get(rec.farmId);
-            if (bp == null || rec.sizeY != bp.sizeY || !rec.containsBlock(pos, bp)) {
-                continue;
-            }
-            if (isHarvestableBlock(bp, rec, pos, state)) {
-                return true;
-            }
-            if (!sp.isShiftKeyDown()) {
-                sp.sendOverlayMessage(Component.literal(
-                        "Part of " + bp.displayName + " — Sneak + Break to pick up the whole farm!"
-                ).withStyle(ChatFormatting.YELLOW));
-                return false;
-            }
-            pickupFarm(sl, sp, rec, bp);
-            return false;
+    /** Shared with other mods as "instantfarms:is_farm_block", so that they can leave farms alone. */
+    static boolean isFarmBlock(Level level, BlockPos pos) {
+        return farmAt(level, pos, level.getBlockState(pos)) != null;
+    }
+
+    /** The blocks of a farm never break, whatever is in hand and also while sneaking. Crops do. */
+    public static boolean onBlockBreak(Level level, Player player, BlockPos pos, BlockState state, BlockEntity be) {
+        FarmRecord rec = farmAt(level, pos, state);
+        if (rec == null) {
+            return true;
         }
-        return true;
+        if (player instanceof ServerPlayer sp) {
+            sp.sendOverlayMessage(Component.literal("Part of " + rec.blueprint().displayName
+                    + ". To pack it up, sneak and hit it twice with an empty hand.").withStyle(ChatFormatting.YELLOW));
+        }
+        return false;
+    }
+
+    /**
+     * Sneaking and hitting a farm twice with an empty hand packs it up. No tool does that, because sneaking with a
+     * tool already means something else in mods like Vein Miner.
+     */
+    public static InteractionResult onHit(Player player, Level level, InteractionHand hand, BlockPos pos, Direction side) {
+        if (!(player instanceof ServerPlayer sp) || !(level instanceof ServerLevel sl) || sp.isSpectator() || !sp.isShiftKeyDown()
+                || !sp.getMainHandItem().isEmpty() || !sp.isWithinBlockInteractionRange(pos, 1.0)) {
+            return InteractionResult.PASS;
+        }
+        FarmRecord rec = farmAt(sl, pos, sl.getBlockState(pos));
+        if (rec == null) {
+            return InteractionResult.PASS;
+        }
+        if (!mayManage(sp, rec) || !sp.mayBuild()) {
+            sp.sendOverlayMessage(Component.literal("This farm belongs to another player.").withStyle(ChatFormatting.RED));
+            return InteractionResult.FAIL;
+        }
+        long now = sl.getGameTime();
+        PackRequest first = PACK_REQUESTS.remove(sp.getUUID());
+        if (first == null || first.farm() != rec || now - first.time() > PACK_CONFIRM_TICKS) {
+            PACK_REQUESTS.put(sp.getUUID(), new PackRequest(rec, now));
+            sp.sendOverlayMessage(Component.literal("Hit it again to pack up " + rec.blueprint().displayName + ".").withStyle(ChatFormatting.YELLOW));
+            return InteractionResult.FAIL;
+        }
+        pickupFarm(sl, sp, rec, rec.blueprint());
+        return InteractionResult.SUCCESS;
+    }
+
+    static void clearPlayer(UUID player) {
+        PACK_REQUESTS.remove(player);
     }
 
     private static boolean isHarvestableBlock(FarmBlueprint bp, FarmRecord rec, BlockPos pos, BlockState state) {
         Block b = state.getBlock();
-        if (b == Blocks.WHEAT || b == Blocks.SUGAR_CANE || b == Blocks.BAMBOO || b == Blocks.CACTUS
+        if (b == Blocks.WHEAT || b == Blocks.CARROTS || b == Blocks.POTATOES || b == Blocks.BEETROOTS || b == Blocks.SUGAR_CANE || b == Blocks.BAMBOO || b == Blocks.CACTUS
                 || b == Blocks.KELP || b == Blocks.KELP_PLANT || b == Blocks.SWEET_BERRY_BUSH
                 || b == Blocks.CAVE_VINES || b == Blocks.CAVE_VINES_PLANT || b == Blocks.COCOA
                 || b == Blocks.NETHER_WART || b == Blocks.PUMPKIN || b == Blocks.MELON
                 || b == Blocks.MOSS_BLOCK || b == Blocks.MOSS_CARPET || b == Blocks.SHORT_GRASS
                 || b == Blocks.AZALEA || b == Blocks.FLOWERING_AZALEA) {
             return true;
+        }
+        if (FarmRegistry.get(bp.id) == bp) {
+            return false; // in the current generators the mined blocks are not part of the layout
         }
         if ("cobblestone_gen".equals(bp.id)) {
             BlockPos cobbleSpot = bp.transformPos(rec.origin(), 2, 1, 2, rec.frontFacing());
@@ -352,7 +431,7 @@ public final class FarmChunkManager {
         // 1. Unregister & release forced chunks immediately
         ACTIVE_FARMS.remove(rec);
         indexFarm(rec, false);
-        refChunks(level, rec, -1);
+        if (!rec.released) refChunks(level, rec, -1);
         save(level.getServer());
 
         // 2. Gather exact starter fill counts so packing up never duplicates starter items
@@ -371,7 +450,13 @@ public final class FarmChunkManager {
                 for (int slot = 0; slot < container.getContainerSize(); slot++) {
                     ItemStack st = container.getItem(slot);
                     if (st.isEmpty()) continue;
-                    int skip = starterRemaining.getOrDefault(st.getItem(), 0);
+                    if (ReplantBehavior.isMarker(st)) {
+                        container.setItem(slot, ItemStack.EMPTY);
+                        continue;
+                    }
+                    // Used shears count as the farm's own, but anything named or enchanted belongs to the player
+                    boolean special = st.has(DataComponents.CUSTOM_NAME) || st.isEnchanted();
+                    int skip = special ? 0 : starterRemaining.getOrDefault(st.getItem(), 0);
                     if (skip > 0) {
                         int used = Math.min(skip, st.getCount());
                         starterRemaining.put(st.getItem(), skip - used);
@@ -388,30 +473,57 @@ public final class FarmChunkManager {
             }
         }
 
-        // 4. Discard the farm's exact tracked starter entities (works across server restarts too!)
-        if (rec.entityUuids != null) {
-            for (String uuidStr : rec.entityUuids) {
-                try {
-                    Entity ent = level.getEntity(UUID.fromString(uuidStr));
-                    if (ent != null) {
-                        ent.discard();
-                    }
-                } catch (IllegalArgumentException ignored) {
-                }
+        // What is left over here was taken out by the player. The kit remembers it.
+        Map<String, Integer> missing = new LinkedHashMap<>();
+        starterRemaining.forEach((item, n) -> {
+            if (n > 0) missing.put(KitContents.key(item), n);
+        });
+
+        // 4. Remove the starter mobs and note which animals and minecarts are gone
+        int beesAtHome = 0;
+        for (FarmBlueprint.BlockEntry e : bp.blocks) {
+            if (level.getBlockEntity(bp.transformPos(origin, e.x(), e.y(), e.z(), facing)) instanceof BeehiveBlockEntity hive) {
+                beesAtHome += hive.getOccupantCount();
             }
         }
-        // Also discard any darkroom monsters trapped inside mob_grinder / creeper_gunpowder so none float in the air
+        for (int i = 0; i < rec.entityUuids.size(); i++) {
+            String id = rec.entityUuids.get(i);
+            Entity ent = null;
+            try {
+                ent = id.isEmpty() ? null : level.getEntity(UUID.fromString(id));
+            } catch (IllegalArgumentException ignored) {
+                // not a mob id, treated as missing
+            }
+            if (ent != null) {
+                if (ent instanceof Container cart) {
+                    for (int slot = 0; slot < cart.getContainerSize(); slot++) {
+                        ItemStack st = cart.removeItemNoUpdate(slot);
+                        if (!st.isEmpty()) rescuedLoot.add(st);
+                    }
+                }
+                ent.discard();
+                continue;
+            }
+            if (i >= bp.entities.size()) continue;
+            EntityType<?> type = bp.entities.get(i).type();
+            if (type == EntityTypes.BEE && beesAtHome-- > 0) continue;
+            if (type == EntityTypes.HOPPER_MINECART || FARM_ANIMALS.contains(type)) missing.merge(KitContents.key(type), 1, Integer::sum);
+        }
+        // The farm's own offspring, monsters and golems go with it. Named or leashed animals stay.
         int rW = rec.rotatedSizeX();
         int rD = rec.rotatedSizeZ();
-        if ("mob_grinder".equals(bp.id) || "creeper_gunpowder".equals(bp.id)) {
-            AABB box = new AABB(rec.x, rec.y, rec.z, rec.x + rW, rec.y + rec.sizeY, rec.z + rD);
-            for (Monster m : level.getEntitiesOfClass(Monster.class, box, Entity::isAlive)) {
-                m.discard();
-            }
+        Set<EntityType<?>> kinds = new HashSet<>();
+        for (FarmBlueprint.EntitySpawn es : bp.entities) {
+            if (FARM_ANIMALS.contains(es.type())) kinds.add(es.type());
+        }
+        boolean monsters = bp.spawns != null || "mob_grinder".equals(bp.id) || "creeper_gunpowder".equals(bp.id);
+        for (Mob m : level.getEntitiesOfClass(Mob.class, rec.box(), Entity::isAlive)) {
+            boolean own = kinds.contains(m.getType()) && !m.hasCustomName() && !m.isLeashed();
+            if (own || (monsters && m instanceof Monster) || (bp.golemGround >= 0 && m.getType() == EntityTypes.IRON_GOLEM)) m.discard();
         }
 
-        // 5. Clear Pass 1 (fluids, redstone, attachments) first, then Pass 0 (solid structure) cleanly
-        for (int pass = 1; pass >= 0; pass--) {
+        // 5. Clear rails, then Pass 1 (fluids, redstone, attachments), then Pass 0 (solid structure) cleanly
+        for (int pass = FarmBlueprint.PASS_EXACT; pass >= 0; pass--) {
             for (FarmBlueprint.BlockEntry e : bp.blocks) {
                 if (e.pass() != pass) continue;
                 BlockPos p = bp.transformPos(origin, e.x(), e.y(), e.z(), facing);
@@ -446,21 +558,25 @@ public final class FarmChunkManager {
         // 6. Give the player back 1x Farm Kit + any rescued container loot (never lost!)
         Item kitItem = InstantFarmsBlocks.getKitItem(bp.id);
         if (kitItem != null) {
-            giveOrDrop(level, player, new ItemStack(kitItem, 1));
+            ItemStack kit = new ItemStack(kitItem, 1);
+            KitContents.setMissing(kit, missing);
+            giveOrDrop(player, kit);
         }
         for (ItemStack loot : rescuedLoot) {
-            giveOrDrop(level, player, loot);
+            giveOrDrop(player, loot);
         }
         player.getInventory().setChanged();
         player.inventoryMenu.broadcastChanges();
 
         level.playSound(null, player.blockPosition(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.9F, 1.0F);
         level.sendParticles(ParticleTypes.CLOUD, player.getX(), player.getY() + 1.0, player.getZ(), 18, 0.6, 0.6, 0.6, 0.04);
-        String extra = rescuedLoot.isEmpty() ? "" : " + saved stored items";
+        for (Bee bee : level.getEntitiesOfClass(Bee.class, rec.box().inflate(2), b -> b.isAlive() && !b.hasCustomName() && kinds.contains(EntityTypes.BEE))) bee.discard();
+        String extra = (rescuedLoot.isEmpty() ? "" : " + saved stored items") + (missing.isEmpty() ? "" : " (some parts are missing, see the kit)");
         player.sendOverlayMessage(Component.literal("Packed up " + bp.displayName + "!" + extra).withStyle(ChatFormatting.GREEN));
     }
 
-    private static void giveOrDrop(ServerLevel level, ServerPlayer player, ItemStack stack) {
+    static void giveOrDrop(ServerPlayer player, ItemStack stack) {
+        ServerLevel level = player.level();
         if (stack.isEmpty()) return;
         if (!player.getInventory().add(stack)) {
             ItemEntity drop = new ItemEntity(level, player.getX(), player.getY() + 0.3, player.getZ(), stack);
@@ -500,62 +616,49 @@ public final class FarmChunkManager {
     public static void onLevelTick(ServerLevel level) {
         if (ACTIVE_FARMS.isEmpty()) return;
         String dim = level.dimension().identifier().toString();
-        int t = TICK_COUNTERS.getOrDefault(dim, 0) + 1;
-        if (t < SPAWN_INTERVAL_TICKS) {
-            TICK_COUNTERS.put(dim, t);
-            return;
-        }
-        TICK_COUNTERS.put(dim, 0);
-
-        boolean canSpawnHostiles = level.getDifficulty() != Difficulty.PEACEFUL
-                && Boolean.TRUE.equals(level.getGameRules().get(GameRules.SPAWN_MOBS));
-
+        long now = level.getGameTime();
         boolean removedAny = false;
-        Iterator<FarmRecord> it = ACTIVE_FARMS.iterator();
-        while (it.hasNext()) {
-            FarmRecord rec = it.next();
+        for (int i = ACTIVE_FARMS.size() - 1; i >= 0; i--) {
+            FarmRecord rec = ACTIVE_FARMS.get(i);
             if (!dim.equals(rec.dimension)) continue;
-
-            FarmBlueprint bp = FarmRegistry.get(rec.farmId);
-            if (bp == null) continue;
-
-            BlockPos origin = rec.origin();
-            if (!level.isLoaded(origin)) continue;
-
-            // Auto-cleanup if the player tore down both the floor and center of the farm
-            BlockPos checkA = bp.transformPos(origin, bp.sizeX / 2, 0, bp.sizeZ / 2, rec.frontFacing());
-            BlockPos checkB = bp.transformPos(origin, bp.sizeX / 2, Math.max(0, bp.sizeY - 2), bp.sizeZ / 2, rec.frontFacing());
-            if (level.getBlockState(checkA).isAir() && level.getBlockState(checkB).isAir()) {
+            long time = now + Math.floorMod(rec.x * 31L + rec.z * 17L + rec.y, 200L); // farms take turns
+            boolean check = time % 200 == 0;
+            if (time % 5 != 0) continue; // every job runs at a multiple of 5 ticks
+            FarmBlueprint bp = rec.blueprint();
+            if (bp == null || !level.isLoaded(rec.origin())) continue;
+            if (check && isGone(level, rec, bp)) {
                 indexFarm(rec, false);
-                refChunks(level, rec, -1);
-                it.remove();
+                if (!rec.released) refChunks(level, rec, -1);
+                ACTIVE_FARMS.remove(i);
                 removedAny = true;
                 continue;
             }
-
-            // Only mob_grinder and creeper_gunpowder need remote hostile spawning outside 128 blocks;
-            // all other 19 farms (including Iron Golem, crops, animals, dripstone) run 100% natively!
-            if (!canSpawnHostiles) continue;
-            if (!"mob_grinder".equals(rec.farmId) && !"creeper_gunpowder".equals(rec.farmId)) continue;
-
-            int rW = rec.rotatedSizeX();
-            int rD = rec.rotatedSizeZ();
-            double cx = rec.x + rW * 0.5;
-            double cy = rec.y + rec.sizeY * 0.5;
-            double cz = rec.z + rD * 0.5;
-
-            // In the 24..128 block zone, let pure vanilla NaturalSpawner handle everything!
-            // Kick in when far away (>128m or other dimension) OR right beside the chest (<24m dead zone where vanilla spawns 0).
-            boolean inVanillaZone = level.hasNearbyAlivePlayer(cx, cy, cz, 128.0)
-                    && !level.hasNearbyAlivePlayer(cx, cy, cz, 24.0);
-            if (inVanillaZone) continue;
-
-            tickRemoteDarkroom(level, bp, rec);
+            if (rec.released) continue;
+            FarmWork.tick(level, bp, rec.origin(), rec.frontFacing(), rec.box(), time);
+            if (time % 40 == 0 && FarmRegistry.get(rec.farmId) != bp) tickOldMobFarm(level, bp, rec);
         }
-
         if (removedAny) {
             save(activeServer != null ? activeServer : level.getServer());
         }
+    }
+
+    /** True once three solid blocks spread over the layout are all gone: somebody blew the farm up or cleared it. */
+    private static boolean isGone(ServerLevel level, FarmRecord rec, FarmBlueprint bp) {
+        for (int part = 0; part < 3; part++) {
+            FarmBlueprint.BlockEntry e = bp.solid.get((bp.solid.size() - 1) * part / 2);
+            BlockPos pos = bp.transformPos(rec.origin(), e.x(), e.y(), e.z(), rec.frontFacing());
+            if (!level.isLoaded(pos) || !level.getBlockState(pos).isAir()) return false;
+        }
+        return true;
+    }
+
+    /** Mob grinders and creeper farms from before 1.4.0 keep their old spawner. */
+    private static void tickOldMobFarm(ServerLevel level, FarmBlueprint bp, FarmRecord rec) {
+        if (!"mob_grinder".equals(rec.farmId) && !"creeper_gunpowder".equals(rec.farmId)) return;
+        if (level.getDifficulty() == Difficulty.PEACEFUL || !Boolean.TRUE.equals(level.getGameRules().get(GameRules.SPAWN_MOBS))) return;
+        Vec3 c = rec.box().getCenter();
+        boolean inVanillaZone = level.hasNearbyAlivePlayer(c.x, c.y, c.z, 128.0) && !level.hasNearbyAlivePlayer(c.x, c.y, c.z, 24.0);
+        if (!inVanillaZone) tickRemoteDarkroom(level, bp, rec);
     }
 
     private static void tickRemoteDarkroom(ServerLevel level, FarmBlueprint bp, FarmRecord rec) {
@@ -600,7 +703,7 @@ public final class FarmChunkManager {
         }
     }
 
-    private static EntityType<? extends Mob> pickMobGrinderType(ServerLevel level) {
+    static EntityType<? extends Mob> pickMobGrinderType(ServerLevel level) {
         int roll = level.getRandom().nextInt(100);
         if (roll < 35) return EntityTypes.ZOMBIE;
         if (roll < 65) return EntityTypes.SKELETON;
@@ -609,37 +712,44 @@ public final class FarmChunkManager {
     }
 
     public static int listChunks(ServerPlayer player) {
-        if (ACTIVE_FARMS.isEmpty()) {
-            player.sendSystemMessage(Component.literal("No active chunk-loaded instant farms registered.").withStyle(ChatFormatting.YELLOW));
+        Set<Long> chunks = new HashSet<>();
+        List<String> lines = new ArrayList<>();
+        for (FarmRecord rec : ACTIVE_FARMS) {
+            if (!mayManage(player, rec)) continue;
+            FarmBlueprint bp = FarmRegistry.get(rec.farmId);
+            if (!rec.released) {
+                for (int cx = rec.x >> 4; cx <= (rec.x + rec.rotatedSizeX() - 1) >> 4; cx++) {
+                    for (int cz = rec.z >> 4; cz <= (rec.z + rec.rotatedSizeZ() - 1) >> 4; cz++) chunks.add(ChunkPos.pack(cx, cz) * 31 + rec.dimension.hashCode());
+                }
+            }
+            lines.add(" - " + (bp != null ? bp.displayName : rec.farmId) + " @ (" + rec.x + "," + rec.y + "," + rec.z + ") in " + rec.dimension
+                    + (rec.released ? " (only runs near a player)" : ""));
+        }
+        if (lines.isEmpty()) {
+            player.sendSystemMessage(Component.literal("You have no instant farms in this world.").withStyle(ChatFormatting.YELLOW));
             return 0;
         }
-        int totalChunks = 0;
-        for (Map<Long, Integer> m : CHUNK_REFS.values()) totalChunks += m.size();
-        player.sendSystemMessage(Component.literal("Active Instant Farms: " + ACTIVE_FARMS.size()
-                + " (" + totalChunks + " forced chunks kept ticking 24/7):").withStyle(ChatFormatting.AQUA));
-        for (FarmRecord rec : ACTIVE_FARMS) {
-            FarmBlueprint bp = FarmRegistry.get(rec.farmId);
-            String name = bp != null ? bp.displayName : rec.farmId;
-            player.sendSystemMessage(Component.literal(" - " + name + " @ (" + rec.x + "," + rec.y + "," + rec.z
-                    + ") in " + rec.dimension).withStyle(ChatFormatting.GRAY));
-        }
-        return ACTIVE_FARMS.size();
+        player.sendSystemMessage(Component.literal("Your Instant Farms: " + lines.size() + " (" + chunks.size() + " chunks kept loaded):").withStyle(ChatFormatting.AQUA));
+        for (String line : lines) player.sendSystemMessage(Component.literal(line).withStyle(ChatFormatting.GRAY));
+        return lines.size();
     }
 
-    public static int clearAllChunks(ServerPlayer player) {
+    /** Switches chunk loading off or on for the player's own farms (all farms for operators). The farms stay protected. */
+    public static int setLoading(ServerPlayer player, boolean on) {
         MinecraftServer server = player.level().getServer();
-        int count = ACTIVE_FARMS.size();
+        int count = 0;
         for (FarmRecord rec : ACTIVE_FARMS) {
+            if (rec.released != on || !mayManage(player, rec)) continue;
             ServerLevel lvl = server.getLevel(rec.dimensionKey());
-            if (lvl != null) {
-                refChunks(lvl, rec, -1);
-            }
+            if (lvl == null) continue;
+            refChunks(lvl, rec, on ? +1 : -1);
+            rec.released = !on;
+            count++;
         }
-        ACTIVE_FARMS.clear();
-        CHUNK_REFS.clear();
-        CHUNK_INDEX.clear();
         save(server);
-        player.sendSystemMessage(Component.literal("Released chunk loaders for " + count + " instant farm(s).").withStyle(ChatFormatting.GREEN));
+        player.sendSystemMessage(Component.literal(on
+                ? count + " farm(s) run without you nearby again."
+                : count + " farm(s) now only run while a player is near. /instantfarms load_chunks turns it back on.").withStyle(ChatFormatting.GREEN));
         return count;
     }
 }

@@ -819,8 +819,9 @@ public final class BulkOreSmelterHelper {
                 totalCollected += moved;
                 touchedFurnaces++;
                 if (targetSlot == 2) {
-                    // Pop all smelting XP orbs straight at the player so zero XP is ever left behind!
-                    f.getRecipesToAwardAndPopExperience(level, player.position());
+                    // Pay out the smelting XP at the player and clear the furnace's record of it, like taking the
+                    // output by hand does. Without the clear, the same XP was paid again on every collect.
+                    f.awardUsedRecipesAndPopExperience(player);
                 }
             }
             if (!moving.isEmpty()) {

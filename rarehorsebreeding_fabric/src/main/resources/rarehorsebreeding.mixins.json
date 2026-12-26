@@ -1,0 +1,26 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.lucaciuc.rarehorsebreeding.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "AbstractHorseInvoker",
+    "AbstractHorseMixin",
+    "AnimalMakeLoveMixin",
+    "AnimalMixin",
+    "CamelHuskMixin",
+    "CamelMixin",
+    "EnchantmentMixin",
+    "MobMixin",
+    "SkeletonHorseMixin",
+    "UndeadHorseGrowthMixin",
+    "ZombieHorseMixin"
+  ],
+  "client": [
+    "client.CamelHuskRendererMixin",
+    "client.LivingEntityRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

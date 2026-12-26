@@ -181,7 +181,7 @@ public final class FarmCrafterScreen extends Screen {
 
         for (FarmBlueprint bp : FarmRegistry.all()) {
             boolean ok = true;
-            for (Map.Entry<Item, Integer> e : bp.bom.entrySet()) {
+            for (Map.Entry<Item, Integer> e : bp.cost().entrySet()) {
                 Item item = e.getKey();
                 int have = cachedHave.computeIfAbsent(item, it -> FarmBuilderService.countItem(inv, it));
                 if (!creative && have < e.getValue()) {
@@ -305,9 +305,9 @@ public final class FarmCrafterScreen extends Screen {
             g.text(this.font, "§bEXACT 1:1 MATERIALS", inspX + 7, inspY + 6, 0xFF38E4FF);
             Minecraft mc = Minecraft.getInstance();
             boolean creative = mc.player != null && mc.player.isCreative();
-            int totalTypes = selected.bom.size();
+            int totalTypes = selected.cost().size();
             int readyTypes = 0;
-            for (Map.Entry<Item, Integer> e : selected.bom.entrySet()) {
+            for (Map.Entry<Item, Integer> e : selected.cost().entrySet()) {
                 int have = cachedHave.getOrDefault(e.getKey(), 0);
                 if (creative || have >= e.getValue()) readyTypes++;
             }
@@ -318,7 +318,7 @@ public final class FarmCrafterScreen extends Screen {
 
             g.enableScissor(inspX + 2, bomY, inspX + inspW - 2, bomY + bomH);
             int by = bomY + 1 - bomScroll;
-            for (Map.Entry<Item, Integer> e : selected.bom.entrySet()) {
+            for (Map.Entry<Item, Integer> e : selected.cost().entrySet()) {
                 if (by + BOM_ROW_H >= bomY && by <= bomY + bomH) {
                     Item item = e.getKey();
                     int need = e.getValue();
@@ -412,7 +412,7 @@ public final class FarmCrafterScreen extends Screen {
             return true;
         }
         if (mouseX >= inspX && mouseX < inspX + inspW && mouseY >= bomY && mouseY < bomY + bomH && selected != null) {
-            int maxScroll = Math.max(0, selected.bom.size() * BOM_ROW_H - bomH + 4);
+            int maxScroll = Math.max(0, selected.cost().size() * BOM_ROW_H - bomH + 4);
             bomScroll = Math.max(0, Math.min(maxScroll, bomScroll - (int) (scrollY * 22)));
             return true;
         }

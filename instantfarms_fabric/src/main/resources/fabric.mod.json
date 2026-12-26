@@ -3,7 +3,7 @@
   "id": "instantfarms",
   "version": "${version}",
   "name": "Instant Farms",
-  "description": "Craft a Farm Crafter block to turn exact 1:1 survival materials into 20 essential ready-to-place farms (Crop, Sugar Cane, Bamboo, Pumpkin/Melon, Kelp, Cactus, Cobble, Stone/Basalt, Wool, Honey, Chicken Cooker, Cow Pen, Moss/Bone Meal, Berry, Cocoa, Lava Dripstone, Nether Wart, Super Smelter, Mob Grinder, and Iron Farm) with a real-time 3D preview studio, Iris-compatible wireframe placement, auto foliage clearing, starter entities, and /instantfarms undo.",
+  "description": "Craft a Farm Crafter block to turn exact 1:1 survival materials into essential ready-to-place farms, with 5-layer Mega versions of the bamboo, sugar cane, pumpkin/melon and crop farms (Crop, Sugar Cane, Bamboo, Pumpkin/Melon, Kelp, Cactus, Cobble, Stone/Basalt, Wool, Honey, Chicken Cooker, Cow Pen, Moss/Bone Meal, Berry, Cocoa, Lava Dripstone, Nether Wart, Super Smelter, Mob Grinder, and Iron Farm) with a real-time 3D preview studio, Iris-compatible wireframe placement, auto foliage clearing, starter entities, and /instantfarms undo.",
   "authors": [
     "lucaciuc"
   ],

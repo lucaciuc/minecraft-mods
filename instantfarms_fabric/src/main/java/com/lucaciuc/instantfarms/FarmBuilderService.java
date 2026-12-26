@@ -12,8 +12,10 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Prediction;
 import net.minecraft.world.Container;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.player.Inventory;
@@ -23,8 +25,11 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.CrossCollisionBlock;
+import net.minecraft.world.level.block.WallBlock;
+import net.minecraft.world.level.block.entity.CrafterBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -42,7 +47,7 @@ public final class FarmBuilderService {
     private record SavedBlock(BlockPos pos, BlockState prevState) {
     }
 
-    private record UndoRecord(ResourceKey<Level> dimension, String farmId, BlockPos origin, Direction frontFacing, List<SavedBlock> blocks, List<UUID> entities) {
+    private record UndoRecord(ResourceKey<Level> dimension, String farmId, BlockPos origin, List<SavedBlock> blocks) {
     }
 
     private static final Map<UUID, UndoRecord> UNDO_MAP = new HashMap<>();
@@ -54,11 +59,16 @@ public final class FarmBuilderService {
         UNDO_MAP.remove(uuid);
     }
 
+    /** Named, enchanted, damaged or otherwise changed items are never used as material. */
+    private static boolean isPlain(ItemStack stack, Item target) {
+        return !stack.isEmpty() && stack.is(target) && stack.getComponentsPatch().isEmpty();
+    }
+
     public static int countItem(Inventory inv, Item target) {
         int total = 0;
         for (int i = 0; i < inv.getContainerSize(); i++) {
             ItemStack st = inv.getItem(i);
-            if (!st.isEmpty() && st.is(target)) {
+            if (isPlain(st, target)) {
                 total += st.getCount();
             }
         }
@@ -78,7 +88,7 @@ public final class FarmBuilderService {
         int rem = amount;
         for (int i = 0; i < inv.getContainerSize() && rem > 0; i++) {
             ItemStack st = inv.getItem(i);
-            if (!st.isEmpty() && st.is(target)) {
+            if (isPlain(st, target)) {
                 int take = Math.min(rem, st.getCount());
                 st.shrink(take);
                 if (st.isEmpty()) inv.setItem(i, ItemStack.EMPTY);
@@ -87,29 +97,33 @@ public final class FarmBuilderService {
         }
     }
 
-    private static boolean consumeOneKit(Inventory inv, Item kitItem) {
+    /** Takes one kit, the one in hand first, and returns it, or null if there is none. */
+    private static ItemStack takeKit(Inventory inv, Item kitItem) {
         int sel = inv.getSelectedSlot();
-        if (sel >= 0 && sel < 9) {
-            ItemStack held = inv.getItem(sel);
-            if (!held.isEmpty() && held.is(kitItem)) {
-                held.shrink(1);
-                if (held.isEmpty()) inv.setItem(sel, ItemStack.EMPTY);
-                return true;
-            }
+        int slot = sel >= 0 && sel < 9 && inv.getItem(sel).is(kitItem) ? sel : -1;
+        for (int i = 0; i < inv.getContainerSize() && slot < 0; i++) {
+            if (inv.getItem(i).is(kitItem)) slot = i;
         }
-        for (int i = 0; i < inv.getContainerSize(); i++) {
-            ItemStack st = inv.getItem(i);
-            if (!st.isEmpty() && st.is(kitItem)) {
-                st.shrink(1);
-                if (st.isEmpty()) inv.setItem(i, ItemStack.EMPTY);
-                return true;
-            }
+        if (slot < 0) return null;
+        ItemStack kit = inv.getItem(slot).split(1);
+        if (inv.getItem(slot).isEmpty()) inv.setItem(slot, ItemStack.EMPTY);
+        return kit;
+    }
+
+    private static boolean nearFarmCrafter(ServerPlayer player) {
+        BlockPos at = player.blockPosition();
+        for (BlockPos pos : BlockPos.betweenClosed(at.offset(-8, -5, -8), at.offset(8, 6, 8))) {
+            if (player.level().isLoaded(pos) && player.level().getBlockState(pos).is(InstantFarmsBlocks.FARM_CRAFTER_BLOCK)) return true;
         }
         return false;
     }
 
     public static void handleCraft(ServerPlayer player, String farmId) {
-        if (player == null || !player.isAlive() || player.hasDisconnected()) return;
+        if (player == null || !player.isAlive() || player.hasDisconnected() || player.isSpectator()) return;
+        if (!nearFarmCrafter(player)) {
+            player.sendOverlayMessage(Component.literal("Stand next to a Farm Crafter.").withStyle(ChatFormatting.RED));
+            return;
+        }
         FarmBlueprint bp = FarmRegistry.get(farmId);
         Item kitItem = InstantFarmsBlocks.getKitItem(farmId);
         if (bp == null || kitItem == null) return;
@@ -117,12 +131,15 @@ public final class FarmBuilderService {
         Inventory inv = player.getInventory();
         boolean creative = player.isCreative();
         if (!creative) {
-            if (!hasAllMaterials(inv, bp.bom)) {
+            if (!hasAllMaterials(inv, bp.cost())) {
                 player.sendOverlayMessage(Component.literal("Missing materials for " + bp.displayName + "!").withStyle(ChatFormatting.RED));
                 return;
             }
-            for (Map.Entry<Item, Integer> e : bp.bom.entrySet()) {
+            for (Map.Entry<Item, Integer> e : bp.cost().entrySet()) {
                 consumeItem(inv, e.getKey(), e.getValue());
+                if (e.getKey() == Items.WATER_BUCKET || e.getKey() == Items.LAVA_BUCKET) {
+                    FarmChunkManager.giveOrDrop(player, new ItemStack(Items.BUCKET, e.getValue()));
+                }
             }
             inv.setChanged();
         }
@@ -137,7 +154,7 @@ public final class FarmBuilderService {
     }
 
     public static void handlePlace(ServerPlayer player, String farmId, BlockPos origin, Direction frontFacing) {
-        if (player == null || !player.isAlive() || player.hasDisconnected() || player.isSpectator()) return;
+        if (player == null || !player.isAlive() || player.hasDisconnected() || player.isSpectator() || !player.mayBuild()) return;
         FarmBlueprint bp = FarmRegistry.get(farmId);
         Item kitItem = InstantFarmsBlocks.getKitItem(farmId);
         if (bp == null || kitItem == null || origin == null) return;
@@ -156,14 +173,26 @@ public final class FarmBuilderService {
             return;
         }
 
+        for (int x = 0; x <= rW; x += rW) {
+            for (int z = 0; z <= rD; z += rD) {
+                BlockPos corner = origin.offset(Math.min(x, rW - 1), 0, Math.min(z, rD - 1));
+                if (!level.mayInteract(player, corner)) {
+                    player.sendOverlayMessage(Component.literal("You can't build here.").withStyle(ChatFormatting.RED));
+                    return;
+                }
+            }
+        }
+
         int minY = level.getMinY();
         int maxY = level.getMaxY();
         List<SavedBlock> undoBlocks = new ArrayList<>(bp.blocks.size());
 
-        // Validate every single target block (safe foliage clear, refuse solid collisions)
-        for (FarmBlueprint.BlockEntry e : bp.blocks) {
-            BlockPos pos = bp.transformPos(origin, e.x(), e.y(), e.z(), frontFacing);
-            if (pos.getY() < minY || pos.getY() >= maxY || !level.isLoaded(pos)) {
+        // Every block of the farm and every spot that has to stay empty must be free (plants are cleared)
+        List<BlockPos> targets = new ArrayList<>(bp.blocks.size() + bp.air.size());
+        for (FarmBlueprint.BlockEntry e : bp.blocks) targets.add(bp.transformPos(origin, e.x(), e.y(), e.z(), frontFacing));
+        for (BlockPos a : bp.air) targets.add(bp.transformPos(origin, a.getX(), a.getY(), a.getZ(), frontFacing));
+        for (BlockPos pos : targets) {
+            if (pos.getY() < minY || pos.getY() > maxY || !level.isLoaded(pos)) {
                 player.sendOverlayMessage(Component.literal("Farm footprint is outside loaded world bounds!").withStyle(ChatFormatting.RED));
                 return;
             }
@@ -177,10 +206,12 @@ public final class FarmBuilderService {
         }
 
         boolean creative = player.isCreative();
-        if (!creative && !consumeOneKit(player.getInventory(), kitItem)) {
+        ItemStack kit = creative ? player.getMainHandItem() : takeKit(player.getInventory(), kitItem);
+        if (kit == null) {
             player.sendOverlayMessage(Component.literal("You need the " + bp.displayName + " Kit!").withStyle(ChatFormatting.RED));
             return;
         }
+        Map<String, Integer> missing = KitContents.missing(kit);
 
         // Clear harmless foliage/snow first with zero item drops
         for (SavedBlock sb : undoBlocks) {
@@ -205,6 +236,34 @@ public final class FarmBuilderService {
             level.setBlock(pos, rotated, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         }
 
+        // Rails: exact shape, without letting them adjust themselves to their neighbours
+        for (FarmBlueprint.BlockEntry e : bp.blocks) {
+            if (e.pass() != FarmBlueprint.PASS_EXACT) continue;
+            BlockPos pos = bp.transformPos(origin, e.x(), e.y(), e.z(), frontFacing);
+            level.setBlock(pos, FarmBlueprint.rotateState(e.state(), frontFacing),
+                    Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SKIP_ON_PLACE);
+        }
+
+        // Dust, walls and fences get their real connections. Dust saved as a dot is meant to stay a dot.
+        for (FarmBlueprint.BlockEntry e : bp.blocks) {
+            boolean dust = e.state().is(Blocks.REDSTONE_WIRE) && (e.state().getValue(BlockStateProperties.NORTH_REDSTONE).isConnected()
+                    || e.state().getValue(BlockStateProperties.EAST_REDSTONE).isConnected());
+            if (!dust && !(e.state().getBlock() instanceof CrossCollisionBlock) && !(e.state().getBlock() instanceof WallBlock)) continue;
+            BlockPos pos = bp.transformPos(origin, e.x(), e.y(), e.z(), frontFacing);
+            BlockState now = level.getBlockState(pos);
+            if (now.is(e.state().getBlock())) {
+                level.setBlock(pos, Block.updateFromNeighbourShapes(now, level, pos), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            }
+        }
+        for (FarmBlueprint.BlockEntry e : bp.blocks) {
+            BlockPos pos = bp.transformPos(origin, e.x(), e.y(), e.z(), frontFacing);
+            // A clock driven by a torch only starts once its neighbours are told that the torch is there.
+            if (e.state().is(Blocks.REDSTONE_TORCH)) level.updateNeighborsAt(pos, Blocks.REDSTONE_TORCH);
+            if (level.getBlockEntity(pos) instanceof CrafterBlockEntity crafter) {
+                for (int slot = 1; slot < 9; slot++) crafter.setSlotState(slot, false);
+            }
+        }
+
         // Trigger clean visual/fluid/redstone updates once full structure is seated
         for (FarmBlueprint.BlockEntry e : bp.blocks) {
             BlockPos pos = bp.transformPos(origin, e.x(), e.y(), e.z(), frontFacing);
@@ -215,47 +274,78 @@ public final class FarmBuilderService {
             }
         }
 
-        // Populate containers (dispensers, chests, barrels, hoppers)
+        // Starter items. What was taken out before the kit was packed up is missing, unless the player has a replacement.
         for (FarmBlueprint.ContainerFill fill : bp.fills) {
             BlockPos pos = bp.transformPos(origin, fill.x(), fill.y(), fill.z(), frontFacing);
-            BlockEntity be = level.getBlockEntity(pos);
-            if (be instanceof Container container) {
-                insertIntoContainer(container, new ItemStack(fill.item(), fill.count()));
+            if (!(level.getBlockEntity(pos) instanceof Container container)) continue;
+            int gone = KitContents.take(missing, KitContents.key(fill.item()), fill.count());
+            int replaced = creative ? gone : Math.min(gone, countItem(player.getInventory(), fill.item()));
+            if (!creative) consumeItem(player.getInventory(), fill.item(), replaced);
+            int count = fill.count() - gone + replaced;
+            if (count <= 0) continue;
+            if (fill.slot() >= 0) {
+                container.setItem(fill.slot(), new ItemStack(fill.item(), count));
+                container.setChanged();
+            } else {
+                insertIntoContainer(container, new ItemStack(fill.item(), count));
+            }
+        }
+        if (bp.replantItem != null) {
+            for (FarmBlueprint.BlockEntry e : bp.blocks) {
+                if (!e.state().is(Blocks.DISPENSER)) continue;
+                if (level.getBlockEntity(bp.transformPos(origin, e.x(), e.y(), e.z(), frontFacing)) instanceof Container dispenser) {
+                    dispenser.setItem(0, ReplantBehavior.marker(bp.replantItem));
+                }
             }
         }
 
-        // Spawn starter entities (Hopper Minecart, Sheep, Bees, Chickens, Cows, Villagers, named Zombie)
-        List<UUID> spawnedIds = new ArrayList<>(bp.entities.size());
+        // Starter mobs and minecarts. The list keeps one entry per planned mob, empty for a missing one.
+        List<String> spawnedIds = new ArrayList<>(bp.entities.size());
         for (FarmBlueprint.EntitySpawn es : bp.entities) {
+            if (KitContents.take(missing, KitContents.key(es.type()), 1) > 0) {
+                boolean cart = es.type() == EntityTypes.HOPPER_MINECART;
+                if (cart && !creative && countItem(player.getInventory(), Items.HOPPER_MINECART) > 0) {
+                    consumeItem(player.getInventory(), Items.HOPPER_MINECART, 1);
+                } else if (!creative) {
+                    spawnedIds.add("");
+                    continue;
+                }
+            }
             double[] ep = bp.transformEntityPos(origin, es.x(), es.y(), es.z(), frontFacing);
             Entity entity = es.type().create(level, EntitySpawnReason.COMMAND);
-            if (entity == null) continue;
+            if (entity == null) {
+                spawnedIds.add("");
+                continue;
+            }
             entity.setPos(ep[0], ep[1], ep[2]);
             if (es.customName() != null && !es.customName().isEmpty()) {
                 entity.setCustomName(Component.literal(es.customName()));
                 entity.setCustomNameVisible(false);
             }
-            if (es.persistent() && entity instanceof Mob mob) {
-                mob.setPersistenceRequired();
+            if (entity instanceof Mob mob) {
+                mob.setBaby(false);
+                if (es.persistent()) mob.setPersistenceRequired();
             }
+            if (es.setup() != null) es.setup().apply(level, entity);
             if (entity instanceof TamableAnimal tamable) {
                 tamable.setTame(true, false);
                 tamable.setOrderedToSit(true);
                 tamable.setInSittingPose(true);
             }
             level.addFreshEntity(entity);
-            spawnedIds.add(entity.getUUID());
+            spawnedIds.add(entity.getUUID().toString());
         }
 
-        FarmChunkManager.registerFarm(level, bp, origin, frontFacing, spawnedIds);
-        UNDO_MAP.put(player.getUUID(), new UndoRecord(level.dimension(), farmId, origin, frontFacing, undoBlocks, spawnedIds));
+        FarmChunkManager.registerFarm(level, bp, origin, frontFacing, spawnedIds, player.getUUID());
+        UNDO_MAP.put(player.getUUID(), new UndoRecord(level.dimension(), farmId, origin, undoBlocks));
         if (!creative) {
             player.getInventory().setChanged();
             player.inventoryMenu.broadcastChanges();
         }
         level.playSound(null, origin, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.7F, 1.25F);
         level.sendParticles(ParticleTypes.CLOUD, cx, origin.getY() + 1.5, cz, 24, rW * 0.35, 0.8, rD * 0.35, 0.04);
-        player.sendOverlayMessage(Component.literal("Built " + bp.displayName + "! (Chunk-loaded 24/7 · /instantfarms undo to revert)").withStyle(ChatFormatting.GREEN));
+        player.sendOverlayMessage(Component.literal("Built " + bp.displayName + "! It keeps running while you are away (/instantfarms undo to revert)").withStyle(ChatFormatting.GREEN));
+        warnAbout(player, level, bp, origin, frontFacing);
     }
 
     private static void insertIntoContainer(Container container, ItemStack stack) {
@@ -273,6 +363,38 @@ public final class FarmBuilderService {
         container.setChanged();
     }
 
+    private static void warn(ServerPlayer player, String text) {
+        player.sendSystemMessage(Component.literal("[Instant Farms] " + text).withStyle(ChatFormatting.YELLOW));
+    }
+
+    /** Tells the player about things around a new farm that would stop it. */
+    private static void warnAbout(ServerPlayer player, ServerLevel level, FarmBlueprint bp, BlockPos origin, Direction facing) {
+        int pause = FarmConfig.pauseSeconds(level.getServer());
+        if (pause > 0) {
+            warn(player, "This server pauses after " + pause + " seconds without players, and farms pause with it. "
+                    + "Set pause-when-empty-seconds=-1 in server.properties to keep them running.");
+        }
+        boolean needsMonsters = bp.spawns != null || bp.golemGround >= 0;
+        if (needsMonsters && level.getDifficulty() == Difficulty.PEACEFUL) warn(player, "This farm does not work on Peaceful difficulty.");
+        if (bp.golemGround < 0) return;
+        if (FarmChunkManager.hasSameFarmWithin(level, bp.id, origin, 32)) {
+            warn(player, "Another iron farm is within 32 blocks. They can stop each other.");
+        }
+        int rW = bp.rotatedSizeX(facing);
+        int rD = bp.rotatedSizeZ(facing);
+        for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-8, bp.golemGround, -8), origin.offset(rW + 7, bp.sizeY - 1, rD + 7))) {
+            boolean inside = pos.getX() >= origin.getX() && pos.getX() < origin.getX() + rW && pos.getZ() >= origin.getZ() && pos.getZ() < origin.getZ() + rD;
+            if (inside || !level.isLoaded(pos)) continue;
+            BlockState s = level.getBlockState(pos);
+            if (s.isFaceSturdy(level, pos, Direction.UP) && level.getBlockState(pos.above()).isAir()) {
+                warn(player, "Golems could appear outside the farm, for example on the block at (" + pos.getX() + "," + pos.getY() + ","
+                        + pos.getZ() + "), and then the farm stops. Keep 8 blocks around its top part free.");
+                return;
+            }
+        }
+    }
+
+    /** Packs the last placed farm up again and puts the old ground back. */
     public static int undoLast(ServerPlayer player) {
         UndoRecord rec = UNDO_MAP.remove(player.getUUID());
         if (rec == null) {
@@ -285,58 +407,24 @@ public final class FarmBuilderService {
             UNDO_MAP.put(player.getUUID(), rec);
             return 0;
         }
-
-        // Remove spawned entities cleanly
-        for (UUID id : rec.entities) {
-            Entity e = level.getEntity(id);
-            if (e != null) {
-                e.discard();
-            }
+        if (!level.isLoaded(rec.origin)) {
+            player.sendSystemMessage(Component.literal("Go back to that farm to undo it.").withStyle(ChatFormatting.RED));
+            UNDO_MAP.put(player.getUUID(), rec);
+            return 0;
         }
-
-        FarmChunkManager.unregisterFarm(level, rec.farmId, rec.origin);
-
-        // Sweep any flowing water/lava that spread into interior air cells of the farm before restoring terrain
-        FarmBlueprint bpSweep = FarmRegistry.get(rec.farmId);
-        if (bpSweep != null) {
-            int rW = bpSweep.rotatedSizeX(rec.frontFacing);
-            int rD = bpSweep.rotatedSizeZ(rec.frontFacing);
-            BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-            for (int bx = rec.origin.getX(); bx < rec.origin.getX() + rW; bx++) {
-                for (int by = rec.origin.getY(); by < rec.origin.getY() + bpSweep.sizeY; by++) {
-                    for (int bz = rec.origin.getZ(); bz < rec.origin.getZ() + rD; bz++) {
-                        cursor.set(bx, by, bz);
-                        if (!level.isLoaded(cursor)) continue;
-                        BlockState bs = level.getBlockState(cursor);
-                        if (bs.is(Blocks.WATER) || bs.is(Blocks.LAVA)) {
-                            level.setBlock(cursor, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-                        }
-                    }
-                }
-            }
+        if (!FarmChunkManager.packUp(level, player, rec.farmId, rec.origin)) {
+            player.sendSystemMessage(Component.literal("That farm is already gone, nothing to undo.").withStyle(ChatFormatting.YELLOW));
+            return 0;
         }
-
-        // Restore in reverse order so fluids/attachments clear before solid supports
+        // Reverse order, so that plants come back after the ground below them is handled. Never replaces a block.
         for (int i = rec.blocks.size() - 1; i >= 0; i--) {
             SavedBlock sb = rec.blocks.get(i);
-            if (level.isLoaded(sb.pos)) {
+            if (!sb.prevState.isAir() && level.isLoaded(sb.pos) && level.getBlockState(sb.pos).isAir()) {
                 level.setBlock(sb.pos, sb.prevState, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             }
         }
-
-        Item kitItem = InstantFarmsBlocks.getKitItem(rec.farmId);
-        if (kitItem != null && !player.isCreative()) {
-            ItemStack refund = new ItemStack(kitItem, 1);
-            if (!player.getInventory().add(refund)) {
-                player.drop(refund, false, Prediction.SERVER_ONLY);
-            }
-            player.getInventory().setChanged();
-            player.inventoryMenu.broadcastChanges();
-        }
         FarmBlueprint bp = FarmRegistry.get(rec.farmId);
-        String name = bp != null ? bp.displayName : rec.farmId;
-        level.playSound(null, player.blockPosition(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.9F, 0.8F);
-        player.sendSystemMessage(Component.literal("Undid " + name + " and restored terrain.").withStyle(ChatFormatting.GREEN));
+        player.sendSystemMessage(Component.literal("Undid " + (bp != null ? bp.displayName : rec.farmId) + " and restored terrain.").withStyle(ChatFormatting.GREEN));
         return 1;
     }
 }

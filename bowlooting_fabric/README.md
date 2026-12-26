@@ -2,7 +2,7 @@
 
 **Created by lucaciuc**
 
-Allows **Looting** on **Bows** and **Crossbows** (preserving bonuses across arrows, Crossbow fireworks, and arrow-redirected Ghast fireballs), and unifies Bow ↔ Crossbow enchantments while keeping vanilla exclusivities intact.
+Allows **Looting** on **Bows** and **Crossbows** (preserving bonuses across arrows, Crossbow fireworks, and arrow-redirected Ghast fireballs), and unifies Bow ↔ Crossbow enchantments and lets **Infinity** and **Mending** go on the same weapon.
 
 ## Features
 - **Looting on Bows & Crossbows:** Apply Looting I–III via Enchanting Table, Anvil, or commands.
@@ -13,7 +13,8 @@ Allows **Looting** on **Bows** and **Crossbows** (preserving bonuses across arro
 - **No Hotbar-Swap Quirk:** Off-hand shots and mid-flight hotbar swaps keep full Looting (and switching to a higher-Looting weapon takes the higher level).
 - **Bow → Crossbow Enchantments:** **Power** (I–V), **Punch** (I–II), **Flame** (I), and **Infinity** (I — keeps regular arrows infinite; still consumes tipped arrows and fireworks).
 - **Crossbow → Bow Enchantments:** **Piercing** (I–IV), **Multishot** (I — fires 3 arrows), and **Quick Charge** (I–III — `+25%` faster draw charge per level).
-- **Vanilla Exclusivities Kept:** `Infinity` remains exclusive with `Mending`, and `Multishot` remains exclusive with `Piercing`.
+- **Infinity + Mending Together:** Both can go on the same Bow or Crossbow, and on the same Enchanted Book.
+- **Vanilla Exclusivity Kept:** `Multishot` remains exclusive with `Piercing`.
 
 ## How to Use
 - Apply any supported enchantment in an Enchanting Table, Anvil, or via `/enchant`.

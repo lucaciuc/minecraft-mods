@@ -17,12 +17,14 @@ import java.util.Set;
 /** Shared helpers for Bow &amp; Crossbow enchantments, crossbow fireworks, and arrow-redirected projectiles. */
 public final class BowLootingHelper {
     private static final String LOOTING_TRANSLATION_KEY = "enchantment.minecraft.looting";
+    private static final String INFINITY_TRANSLATION_KEY = "enchantment.minecraft.infinity";
+    private static final String MENDING_TRANSLATION_KEY = "enchantment.minecraft.mending";
 
     private static final Set<String> BOW_TO_CROSSBOW_KEYS = Set.of(
             "enchantment.minecraft.power",
             "enchantment.minecraft.punch",
             "enchantment.minecraft.flame",
-            "enchantment.minecraft.infinity"
+            INFINITY_TRANSLATION_KEY
     );
 
     private static final Set<String> CROSSBOW_TO_BOW_KEYS = Set.of(
@@ -45,6 +47,14 @@ public final class BowLootingHelper {
         return LOOTING_TRANSLATION_KEY.equals(translationKey(enchantment));
     }
 
+    /** Returns true for Infinity and Mending, in either order: the one vanilla exclusivity this mod lifts. */
+    public static boolean isInfinityWithMending(Enchantment first, Enchantment second) {
+        String a = translationKey(first);
+        String b = translationKey(second);
+        return (INFINITY_TRANSLATION_KEY.equals(a) && MENDING_TRANSLATION_KEY.equals(b))
+                || (MENDING_TRANSLATION_KEY.equals(a) && INFINITY_TRANSLATION_KEY.equals(b));
+    }
+
     public static boolean isBowOrCrossbow(ItemStack stack) {
         return stack != null && !stack.isEmpty() && (stack.is(Items.BOW) || stack.is(Items.CROSSBOW));
     }
@@ -52,7 +62,8 @@ public final class BowLootingHelper {
     /**
      * Returns true if {@code enchantment} is permitted on {@code stack} by this mod
      * (Looting on Bows &amp; Crossbows, Power/Punch/Flame/Infinity on Crossbow,
-     * Piercing/Multishot/Quick Charge on Bow). Vanilla mutual exclusivities remain enforced.
+     * Piercing/Multishot/Quick Charge on Bow). Which of them can be combined is decided by
+     * {@link Enchantment#areCompatible}, not here.
      */
     public static boolean isAllowedOnWeapon(Enchantment enchantment, ItemStack stack) {
         if (stack == null || stack.isEmpty() || enchantment == null) {

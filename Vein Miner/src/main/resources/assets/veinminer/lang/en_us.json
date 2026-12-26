@@ -1,7 +1,7 @@
 {
   "key.category.veinminer.general": "Vein Miner",
   "key.veinminer.automine": "Trigger Automine",
-  "key.veinminer.cycle_shape": "Cycle Mining Shape (Shift: 3D Pattern Studio)",
+  "key.veinminer.next_shape": "Cycle Mining Shape (Shift: 3D Pattern Studio)",
   "key.veinminer.open_patterns": "Open 3D Pattern Studio",
   "key.veinminer.activate": "Activate Vein Miner (Optional — Unbound uses Sneak)"
 }

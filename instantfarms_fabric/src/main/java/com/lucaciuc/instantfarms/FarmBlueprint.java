@@ -2,8 +2,14 @@ package com.lucaciuc.instantfarms;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
@@ -15,6 +21,8 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -46,11 +54,26 @@ public final class FarmBlueprint {
     public record BlockEntry(int x, int y, int z, BlockState state, int pass) {
     }
 
-    public record ContainerFill(int x, int y, int z, Item item, int count) {
+    /** {@code slot}: put it exactly there, or -1 for the first free slot. */
+    public record ContainerFill(int x, int y, int z, Item item, int count, int slot) {
     }
 
-    public record EntitySpawn(double x, double y, double z, EntityType<?> type, String customName, boolean persistent) {
+    /** Extra steps for a mob after it was created, for example filling its inventory. */
+    @FunctionalInterface
+    public interface EntitySetup {
+        void apply(ServerLevel level, Entity entity);
     }
+
+    /** Which monsters the mod spawns in this farm. */
+    public enum Spawns {
+        MONSTERS, CREEPER, SKELETON
+    }
+
+    public record EntitySpawn(double x, double y, double z, EntityType<?> type, String customName, boolean persistent, EntitySetup setup) {
+    }
+
+    /** Placed last and exactly as saved, without the block adjusting itself (rails would change their shape). */
+    public static final int PASS_EXACT = 2;
 
     public final String id;
     public final String displayName;
@@ -66,6 +89,22 @@ public final class FarmBlueprint {
     public final List<EntitySpawn> entities;
     public final Map<Item, Integer> bom;
     public final int totalBlockCount;
+    /** The solid blocks of the layout, without plants, fluids and attachments. */
+    public final List<BlockEntry> solid;
+    /** Id of the compact farm this Mega farm is made of, or null. */
+    public final String megaOf;
+    /** Inner spots that must stay empty, or the farm cannot work. */
+    public final List<BlockPos> air;
+    public final Spawns spawns;
+    public final List<BlockPos> spawnSpots;
+    public final List<BlockPos> mineSpots;
+    /** Barrel with the wheat for the cows. */
+    public final BlockPos feeder;
+    public final Item replantItem;
+    /** Chest that the replanting dispensers take from. */
+    public final BlockPos replantStore;
+    /** Lowest level at which a full block beside an iron farm lets golems spawn outside it, or -1. */
+    public final int golemGround;
 
     private FarmBlueprint(
             String id,
@@ -80,7 +119,8 @@ public final class FarmBlueprint {
             List<BlockEntry> blocks,
             List<ContainerFill> fills,
             List<EntitySpawn> entities,
-            Map<Item, Integer> bom
+            Map<Item, Integer> bom,
+            Builder extra
     ) {
         this.id = id;
         this.displayName = displayName;
@@ -94,8 +134,28 @@ public final class FarmBlueprint {
         this.blocks = List.copyOf(blocks);
         this.fills = List.copyOf(fills);
         this.entities = List.copyOf(entities);
-        this.bom = Map.copyOf(bom);
+        this.bom = Collections.unmodifiableMap(new LinkedHashMap<>(bom));
         this.totalBlockCount = blocks.size();
+        this.solid = this.blocks.stream().filter(e -> e.pass() == 0).toList();
+        this.megaOf = extra.megaOf;
+        this.air = List.copyOf(extra.air);
+        this.spawns = extra.spawns;
+        this.spawnSpots = List.copyOf(extra.spawnSpots);
+        this.mineSpots = List.copyOf(extra.mineSpots);
+        this.feeder = extra.feeder;
+        this.replantItem = extra.replantItem;
+        this.replantStore = extra.replantStore;
+        this.golemGround = extra.golemGround;
+    }
+
+    /** What the Farm Crafter asks for: every single block for a compact farm, five compact kits for a Mega farm. */
+    public Map<Item, Integer> cost() {
+        if (megaOf == null) return bom;
+        Map<Item, Integer> cost = new LinkedHashMap<>();
+        cost.put(InstantFarmsBlocks.getKitItem(megaOf), PlantFarms.MEGA_LAYERS);
+        cost.put(Items.CHEST, 2);
+        cost.put(Items.HOPPER, 2);
+        return cost;
     }
 
     /** Maps local front (+Z / SOUTH) to {@code frontFacing} using exact Minecraft Rotation math. */
@@ -182,6 +242,15 @@ public final class FarmBlueprint {
         private final Category category;
         private final String subtitle;
         private String entitySummary = "";
+        private String megaOf;
+        private final List<BlockPos> air = new ArrayList<>();
+        private Spawns spawns;
+        private List<BlockPos> spawnSpots = List.of();
+        private List<BlockPos> mineSpots = List.of();
+        private BlockPos feeder;
+        private Item replantItem;
+        private BlockPos replantStore;
+        private int golemGround = -1;
         private final int accentColor;
         private final int sizeX;
         private final int sizeY;
@@ -205,6 +274,45 @@ public final class FarmBlueprint {
 
         private static long pack(int x, int y, int z) {
             return (((long) (x & 0xFF)) << 16) | (((long) (y & 0xFF)) << 8) | (long) (z & 0xFF);
+        }
+
+        public Builder mustBeAir(Collection<BlockPos> spots) {
+            for (BlockPos p : spots) {
+                if (p.getX() >= 0 && p.getX() < sizeX && p.getY() >= 0 && p.getY() < sizeY && p.getZ() >= 0 && p.getZ() < sizeZ) air.add(p);
+            }
+            return this;
+        }
+
+        public Builder spawner(Spawns kind, List<BlockPos> spots) {
+            this.spawns = kind;
+            this.spawnSpots = spots;
+            return this;
+        }
+
+        public Builder mining(List<BlockPos> spots) {
+            this.mineSpots = spots;
+            return this;
+        }
+
+        public Builder feeder(BlockPos barrel) {
+            this.feeder = barrel;
+            return this;
+        }
+
+        public Builder replant(Item item, BlockPos chest) {
+            this.replantItem = item;
+            this.replantStore = chest;
+            return this;
+        }
+
+        public Builder golemGround(int level) {
+            this.golemGround = level;
+            return this;
+        }
+
+        public Builder megaOf(String compactId) {
+            this.megaOf = compactId;
+            return this;
         }
 
         public Builder entitySummary(String summary) {
@@ -287,13 +395,34 @@ public final class FarmBlueprint {
 
         public Builder fillContainer(int x, int y, int z, Item item, int count) {
             if (item != null && item != Items.AIR && count > 0) {
-                fills.add(new ContainerFill(x, y, z, item, count));
+                fills.add(new ContainerFill(x, y, z, item, count, -1));
             }
             return this;
         }
 
+        public Builder fillSlot(int x, int y, int z, int slot, Item item, int count) {
+            fills.add(new ContainerFill(x, y, z, item, count, slot));
+            return this;
+        }
+
         public Builder spawnEntity(double x, double y, double z, EntityType<?> type, String customName, boolean persistent) {
-            entities.add(new EntitySpawn(x, y, z, type, customName, persistent));
+            entities.add(new EntitySpawn(x, y, z, type, customName, persistent, null));
+            return this;
+        }
+
+        public Builder spawnFarmer(double x, double y, double z, Item seed) {
+            // Seeds in one slot, junk in the rest: he can replant but not pick up the harvest, so the cart gets it.
+            spawn(x, y, z, EntityTypes.VILLAGER, (level, entity) -> {
+                SimpleContainer bag = ((Villager) entity).getInventory();
+                bag.setItem(0, new ItemStack(seed, 64));
+                for (int i = 1; i < bag.getContainerSize(); i++) bag.setItem(i, new ItemStack(Items.STICK));
+            });
+            addCost(seed, 64);
+            return addCost(Items.STICK, 7);
+        }
+
+        public Builder spawn(double x, double y, double z, EntityType<?> type, EntitySetup setup) {
+            entities.add(new EntitySpawn(x, y, z, type, null, true, setup));
             return this;
         }
 
@@ -330,7 +459,7 @@ public final class FarmBlueprint {
             }
 
             return new FarmBlueprint(id, displayName, category, subtitle, entitySummary, accentColor,
-                    sizeX, sizeY, sizeZ, entries, fills, entities, bom);
+                    sizeX, sizeY, sizeZ, entries, fills, entities, bom, this);
         }
     }
 }
